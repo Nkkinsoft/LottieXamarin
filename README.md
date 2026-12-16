@@ -67,15 +67,19 @@ Place `animation.json` in your app's `Assets` folder (build action `AndroidAsset
 ```csharp
 using Com.Airbnb.Lottie;
 
-var composition = await LottieComposition.Factory.FromAssetFileNameAsync(this, "animation.json");
-if (composition is not null)
+try
 {
+    var composition = await LottieComposition.Factory.FromAssetFileNameAsync(this, "animation.json");
     animationView.Composition = composition;
     animationView.PlayAnimation();
 }
+catch (Exception error)
+{
+    // Missing asset or invalid JSON: the Task fails with lottie's error.
+}
 ```
 
-`LottieComposition.Factory` also has `FromJsonStringAsync(json)` and `FromInputStreamAsync(stream)` (each takes an optional `CancellationToken`), and `LottieAnimationView.SetImageAssetDelegate(Func<LottieImageAsset, Bitmap?>)` supplies images from code. `Transforms/Metadata.xml` leaves out some upstream types (generic value callbacks, keyframe internals, the network package), so the managed API is not a one-to-one copy of lottie-android.
+`LottieComposition.Factory` also has `FromJsonStringAsync(json)` and `FromInputStreamAsync(stream)` (each takes an optional `CancellationToken`; a cancelled load ends with `OperationCanceledException`), and `LottieAnimationView.SetImageAssetDelegate(Func<LottieImageAsset, Bitmap?>)` supplies images from code. `Transforms/Metadata.xml` leaves out some upstream types (generic value callbacks, keyframe internals, the network package), so the managed API is not a one-to-one copy of lottie-android.
 
 ## iOS binding
 

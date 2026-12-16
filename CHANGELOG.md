@@ -6,7 +6,8 @@
 
 - **No longer requires preview features.** `EnablePreviewFeatures` on the `net11.0-android` target stamped `[RequiresPreviewFeatures]` on the assembly, so apps failed to compile with CA2252 unless they opted into preview features too.
 - Okio 3.18.2; app-only settings (`AndroidUseAapt2`, `AndroidDexTool`, `AndroidLinkTool`, tiered compilation) removed from the library, where they had no effect.
-- Same public API as 6.7.4 (checked with package validation).
+- `FromAssetFileNameAsync`, `FromInputStreamAsync` and `FromJsonStringAsync` now fail with lottie's error when the asset is missing or the JSON is invalid; before, the `Task` never completed. They use `LottieCompositionFactory` instead of the deprecated `LottieComposition.Factory`, release their listeners when the load ends or is cancelled, and return `Task<LottieComposition>` (no longer nullable).
+- Package validation compares the public API with 6.7.5, the latest published version (it used 6.7.4).
 
 ### Lottie.iOS 3.0.0
 
@@ -18,9 +19,11 @@
 
 - `builder.UseLottie()` registers the handler; before, apps had to find and register the platform handler type themselves.
 - Targets .NET MAUI 11.0.20 on Android and iOS, with centrally managed package versions.
-- Android: `RepeatMode.Infinite` now loops (it set the repeat *mode* to the infinite *count*); `IsAnimating` and `Duration` update; load failures pass the real Java exception; listeners are released on disconnect; properties are applied once when the handler connects (the animation used to load twice).
+- Android: `RepeatMode.Infinite` now loops (it set the repeat *mode* to the infinite *count*); `IsAnimating` and `Duration` update; load failures pass the real Java exception; listeners are released on disconnect; the per-frame update callback can no longer crash the app.
 - iOS: `Clicked` and `Command` fire on tap; remote URLs are downloaded asynchronously (they were treated as bundle names); invalid JSON raises `OnFailure`; `IsAnimating` and `Duration` update; finite repeat counts and `Reverse` work; `ImageAssetsFolder` resolves relative to the app bundle.
 - Embedded resources are found by full manifest name or by file name, without reflection on `Assembly.GetCallingAssembly`.
+- The animation loads once when the handler connects (it loaded twice on Android and three times on iOS), so `AnimationSource.Stream` works. The `SetAnimationFromXxx` methods set the source type and the value together and load once, instead of first reloading the old value with the new source type and raising `OnFailure`.
+- The view only takes taps while `Clicked` has a handler or `Command` is set, so it no longer swallows taps meant for a `CollectionView` item or a parent's gesture recognizer.
 - The sample app targets .NET MAUI 11 and uses the control.
 
 ### Repository
