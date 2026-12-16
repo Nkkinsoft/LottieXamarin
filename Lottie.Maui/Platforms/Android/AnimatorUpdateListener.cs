@@ -1,7 +1,7 @@
 ﻿using Android.Animation;
 using Android.Runtime;
 
-namespace Lottie.Forms.Platforms.Android
+namespace Lottie.Maui.Platforms.Android
 {
     public class AnimatorUpdateListener : Java.Lang.Object, ValueAnimator.IAnimatorUpdateListener
     {
@@ -13,14 +13,14 @@ namespace Lottie.Forms.Platforms.Android
         {
         }
 
-        public Action<float> OnAnimationUpdateImpl { get; set; }
+        public Action<float>? OnAnimationUpdateImpl { get; set; }
 
         public void OnAnimationUpdate(ValueAnimator animation)
         {
             if (animation == null)
                 throw new ArgumentNullException(nameof(animation));
 
-            OnAnimationUpdateImpl?.Invoke(((float)animation.AnimatedValue));
+            if (animation.AnimatedValue is { } value) OnAnimationUpdateImpl?.Invoke((float)value);
         }
     }
 }

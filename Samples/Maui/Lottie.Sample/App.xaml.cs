@@ -1,12 +1,8 @@
-﻿namespace Lottie.Sample
-{
-    public partial class App : Application
-    {
-        public App()
-        {
-            InitializeComponent();
+namespace Lottie.Sample;
 
-            MainPage = new AppShell();
-        }
-    }
+public partial class App : Application
+{
+    public App() => InitializeComponent();
+
+    protected override Window CreateWindow(IActivationState? activationState) => new(new AppShell());
 }

@@ -1,41 +1,29 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="Lottie.Sample.MainPage">
-
+             xmlns:lottie="clr-namespace:Lottie.Maui;assembly=Lottie.Maui"
+             x:Class="Lottie.Sample.MainPage"
+             Title="Lottie">
     <ScrollView>
-        <VerticalStackLayout
-            Spacing="25"
-            Padding="30,0"
-            VerticalOptions="Center">
-
-            <Image
-                Source="dotnet_bot.png"
-                SemanticProperties.Description="Cute dot net bot waving hi to you!"
-                HeightRequest="200"
-                HorizontalOptions="Center" />
-
-            <Label
-                Text="Hello, World!"
-                SemanticProperties.HeadingLevel="Level1"
-                FontSize="32"
-                HorizontalOptions="Center" />
-
-            <Label
-                Text="Welcome to .NET Multi-platform App UI"
-                SemanticProperties.HeadingLevel="Level2"
-                SemanticProperties.Description="Welcome to dot net Multi platform App U I"
-                FontSize="18"
-                HorizontalOptions="Center" />
-
-            <Button
-                x:Name="CounterBtn"
-                Text="Click me"
-                SemanticProperties.Hint="Counts the number of times you click"
-                Clicked="OnCounterClicked"
-                HorizontalOptions="Center" />
-
+        <VerticalStackLayout Padding="24" Spacing="16">
+            <lottie:AnimationView x:Name="Logo"
+                                  Animation="LottieLogo1.json"
+                                  AnimationSource="AssetOrBundle"
+                                  RepeatMode="Infinite"
+                                  HeightRequest="240"
+                                  Clicked="OnLogoClicked"
+                                  OnAnimationLoaded="OnAnimationLoaded"
+                                  OnFailure="OnFailure" />
+            <Label x:Name="Status" Text="Loading…" HorizontalOptions="Center" />
+            <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                <Button Text="Pause" Clicked="OnPause" />
+                <Button Text="Resume" Clicked="OnResume" />
+                <Button Text="Stop" Clicked="OnStop" />
+                <Button Text="Play" Clicked="OnPlay" />
+            </HorizontalStackLayout>
+            <Label Text="Embedded resource, played three times:" />
+            <lottie:AnimationView x:Name="Embedded" HeightRequest="160" RepeatMode="Restart" RepeatCount="2"
+                                  OnFinishedAnimation="OnEmbeddedFinished" />
         </VerticalStackLayout>
     </ScrollView>
-
 </ContentPage>

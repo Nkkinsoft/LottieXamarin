@@ -20,7 +20,7 @@ public partial class LottieComposition
         /// <param name="onLoaded">Callback when composition is loaded.</param>
         /// <returns>Cancellable operation.</returns>
         public static ICancellable FromAssetFileName(Context context, string fileName, Action<LottieComposition?> onLoaded)
-            => Factory.FromAssetFileName(context, fileName, new ActionCompositionLoaded(onLoaded));
+            => Factory.FromAssetFileName(context, fileName, new ActionCompositionLoaded(onLoaded))!;
 
         /// <summary>
         /// Asynchronously loads a composition from an arbitrary input stream.
@@ -29,7 +29,7 @@ public partial class LottieComposition
         /// <param name="onLoaded">Callback when composition is loaded.</param>
         /// <returns>Cancellable operation.</returns>
         public static ICancellable FromInputStream(System.IO.Stream stream, Action<LottieComposition?> onLoaded)
-            => Factory.FromInputStream(stream, new ActionCompositionLoaded(onLoaded));
+            => Factory.FromInputStream(stream, new ActionCompositionLoaded(onLoaded))!;
 
         /// <summary>
         /// Asynchronously loads a composition from a JSON string. This is useful for animations loaded from the network.
@@ -38,7 +38,7 @@ public partial class LottieComposition
         /// <param name="onLoaded">Callback when composition is loaded.</param>
         /// <returns>Cancellable operation.</returns>
         public static ICancellable FromJsonString(string jsonString, Action<LottieComposition?> onLoaded)
-            => Factory.FromJsonString(jsonString, new ActionCompositionLoaded(onLoaded));
+            => Factory.FromJsonString(jsonString, new ActionCompositionLoaded(onLoaded))!;
 
         /// <summary>
         /// Asynchronously loads a composition from a file stored in /assets.
@@ -49,26 +49,9 @@ public partial class LottieComposition
         /// <returns>Task that completes with the loaded composition.</returns>
         public static Task<LottieComposition?> FromAssetFileNameAsync(Context context, string fileName, CancellationToken cancellationToken = default)
         {
-            if (cancellationToken.IsCancellationRequested)
-                return Task.FromCanceled<LottieComposition?>(cancellationToken);
-
-            var tcs = new TaskCompletionSource<LottieComposition?>();
-            var cancelable = Factory.FromAssetFileName(context, fileName, composition =>
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                tcs.SetResult(composition);
-            });
-
-            cancellationToken.Register(() =>
-            {
-                if (!tcs.Task.IsCompleted)
-                {
-                    cancelable.Cancel();
-                    tcs.TrySetCanceled(cancellationToken);
-                }
-            });
-
-            return tcs.Task;
+            ArgumentNullException.ThrowIfNull(context);
+            ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+            return LoadAsync(callback => Factory.FromAssetFileName(context, fileName, callback), cancellationToken);
         }
 
         /// <summary>
@@ -79,26 +62,8 @@ public partial class LottieComposition
         /// <returns>Task that completes with the loaded composition.</returns>
         public static Task<LottieComposition?> FromInputStreamAsync(System.IO.Stream stream, CancellationToken cancellationToken = default)
         {
-            if (cancellationToken.IsCancellationRequested)
-                return Task.FromCanceled<LottieComposition?>(cancellationToken);
-
-            var tcs = new TaskCompletionSource<LottieComposition?>();
-            var cancelable = Factory.FromInputStream(stream, composition =>
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                tcs.SetResult(composition);
-            });
-
-            cancellationToken.Register(() =>
-            {
-                if (!tcs.Task.IsCompleted)
-                {
-                    cancelable.Cancel();
-                    tcs.TrySetCanceled(cancellationToken);
-                }
-            });
-
-            return tcs.Task;
+            ArgumentNullException.ThrowIfNull(stream);
+            return LoadAsync(callback => Factory.FromInputStream(stream, callback), cancellationToken);
         }
 
         /// <summary>
@@ -109,26 +74,43 @@ public partial class LottieComposition
         /// <returns>Task that completes with the loaded composition.</returns>
         public static Task<LottieComposition?> FromJsonStringAsync(string jsonString, CancellationToken cancellationToken = default)
         {
+            ArgumentException.ThrowIfNullOrWhiteSpace(jsonString);
+            return LoadAsync(callback => Factory.FromJsonString(jsonString, callback), cancellationToken);
+        }
+
+        private static Task<LottieComposition?> LoadAsync(
+            Func<Action<LottieComposition?>, ICancellable> startLoad,
+            CancellationToken cancellationToken)
+        {
             if (cancellationToken.IsCancellationRequested)
                 return Task.FromCanceled<LottieComposition?>(cancellationToken);
 
-            var tcs = new TaskCompletionSource<LottieComposition?>();
-            var cancelable = Factory.FromJsonString(jsonString, composition =>
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                tcs.SetResult(composition);
-            });
+            var completion = new TaskCompletionSource<LottieComposition?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var operation = startLoad(composition => completion.TrySetResult(composition));
 
-            cancellationToken.Register(() =>
+            if (!cancellationToken.CanBeCanceled)
+                return completion.Task;
+
+            var registration = cancellationToken.Register(() =>
             {
-                if (!tcs.Task.IsCompleted)
+                try
                 {
-                    cancelable.Cancel();
-                    tcs.TrySetCanceled(cancellationToken);
+                    operation.Cancel();
+                }
+                finally
+                {
+                    completion.TrySetCanceled(cancellationToken);
                 }
             });
 
-            return tcs.Task;
+            _ = completion.Task.ContinueWith(
+                static (_, state) => ((CancellationTokenRegistration)state!).Dispose(),
+                registration,
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+
+            return completion.Task;
         }
 
         private sealed class ActionCompositionLoaded(Action<LottieComposition?> onLoaded) : Java.Lang.Object, IOnCompositionLoadedListener

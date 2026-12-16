@@ -1,7 +1,7 @@
 ﻿using Android.Animation;
 using Android.Runtime;
 
-namespace Lottie.Forms.Platforms.Android
+namespace Lottie.Maui.Platforms.Android
 {
     public class AnimatorListener : AnimatorListenerAdapter
     {
@@ -13,12 +13,12 @@ namespace Lottie.Forms.Platforms.Android
         {
         }
 
-        public Action OnAnimationCancelImpl { get; set; }
-        public Action OnAnimationEndImpl { get; set; }
-        public Action OnAnimationPauseImpl { get; set; }
-        public Action OnAnimationRepeatImpl { get; set; }
-        public Action OnAnimationResumeImpl { get; set; }
-        public Action OnAnimationStartImpl { get; set; }
+        public Action? OnAnimationCancelImpl { get; set; }
+        public Action? OnAnimationEndImpl { get; set; }
+        public Action? OnAnimationPauseImpl { get; set; }
+        public Action? OnAnimationRepeatImpl { get; set; }
+        public Action? OnAnimationResumeImpl { get; set; }
+        public Action? OnAnimationStartImpl { get; set; }
 
         public override void OnAnimationCancel(Animator animation)
         {

@@ -1,8 +1,9 @@
 ﻿using System.IO;
 using System.Reflection;
 using System.Windows.Input;
+using Microsoft.Maui.Controls;
 
-namespace Lottie.Forms
+namespace Lottie.Maui
 {
     public class AnimationView : View
     {
@@ -12,8 +13,8 @@ namespace Lottie.Forms
         public static readonly BindableProperty AnimationProperty = BindableProperty.Create(nameof(Animation),
             typeof(object), typeof(AnimationView), default(object));
 
-        public static readonly BindableProperty AnimationSourceProperty = BindableProperty.Create(nameof(Lottie.Forms.AnimationSource),
-            typeof(AnimationSource), typeof(AnimationView), Forms.AnimationSource.AssetOrBundle);
+        public static readonly BindableProperty AnimationSourceProperty = BindableProperty.Create(nameof(AnimationSource),
+            typeof(AnimationSource), typeof(AnimationView), AnimationSource.AssetOrBundle);
 
         public static readonly BindableProperty CacheCompositionProperty = BindableProperty.Create(nameof(CacheComposition),
             typeof(bool), typeof(AnimationView), true);
@@ -40,7 +41,7 @@ namespace Lottie.Forms
             typeof(float), typeof(AnimationView), 1.0f);
 
         public static readonly BindableProperty RepeatModeProperty = BindableProperty.Create(nameof(RepeatMode),
-            typeof(RepeatMode), typeof(AnimationView), Lottie.Forms.RepeatMode.Restart);
+            typeof(RepeatMode), typeof(AnimationView), RepeatMode.Restart);
 
         public static readonly BindableProperty RepeatCountProperty = BindableProperty.Create(nameof(RepeatCount),
             typeof(int), typeof(AnimationView), 0);
@@ -94,9 +95,9 @@ namespace Lottie.Forms
         /// <summary>
         /// Set the Animation that you want to play. This can be a URL (either local path or remote), Json string, or Stream
         /// </summary>
-        public object Animation
+        public object? Animation
         {
-            get { return (object)GetValue(AnimationProperty); }
+            get { return GetValue(AnimationProperty); }
             set { SetValue(AnimationProperty, value); }
         }
 
@@ -113,9 +114,9 @@ namespace Lottie.Forms
         /// <summary>
         /// Used in case an animations fails to load
         /// </summary>
-        public ImageSource FallbackResource
+        public ImageSource? FallbackResource
         {
-            get { return (ImageSource)GetValue(FallbackResourceProperty); }
+            get { return (ImageSource?)GetValue(FallbackResourceProperty); }
             set { SetValue(FallbackResourceProperty, value); }
         }
 
@@ -162,7 +163,7 @@ namespace Lottie.Forms
         }
 
         /// <summary>
-        /// Returns the current playback speed. This will be < 0 if the animation is playing backwards.
+        /// Returns the current playback speed. This will be &lt; 0 if the animation is playing backwards.
         /// </summary>
         public float Speed
         {
@@ -171,7 +172,7 @@ namespace Lottie.Forms
         }
 
         /// <summary>
-        /// Defines what this animation should do when it reaches the end. 
+        /// Defines what this animation should do when it reaches the end.
         /// This setting is applied only when the repeat count is either greater than 0 or INFINITE.
         /// Defaults to RESTART.
         /// </summary>
@@ -204,16 +205,12 @@ namespace Lottie.Forms
         /// <summary>
         /// If you use image assets, you must explicitly specify the folder in assets/ in which they are located because bodymovin uses the name filenames across all compositions
         /// </summary>
-        public string ImageAssetsFolder
+        public string? ImageAssetsFolder
         {
-            get { return (string)GetValue(ImageAssetsFolderProperty); }
+            get { return (string?)GetValue(ImageAssetsFolderProperty); }
             set { SetValue(ImageAssetsFolderProperty, value); }
         }
 
-        /// <summary>
-        /// Set the scale on the current composition. 
-        /// The only cost of this function is re-rendering the current frame so you may call it frequent to scale something up or down.
-        /// </summary>
         //public new float Scale
         //{
         //    get { return (float)GetValue(ScaleProperty); }
@@ -251,9 +248,9 @@ namespace Lottie.Forms
         /// <summary>
         /// Will be called when the view is clicked
         /// </summary>
-        public ICommand Command
+        public ICommand? Command
         {
-            get { return (ICommand)GetValue(CommandProperty); }
+            get { return (ICommand?)GetValue(CommandProperty); }
             set { SetValue(CommandProperty, value); }
         }
 
@@ -269,52 +266,52 @@ namespace Lottie.Forms
         /// <summary>
         /// Called when the Lottie animation starts playing
         /// </summary>
-        public event EventHandler OnPlayAnimation;
+        public event EventHandler? OnPlayAnimation;
 
         /// <summary>
         /// Called when the Lottie animation is paused
         /// </summary>
-        public event EventHandler OnPauseAnimation;
+        public event EventHandler? OnPauseAnimation;
 
         /// <summary>
         /// Called when the Lottie animation is resumed after pausing
         /// </summary>
-        public event EventHandler OnResumeAnimation;
+        public event EventHandler? OnResumeAnimation;
 
         /// <summary>
         /// Called when the Lottie animation is stopped
         /// </summary>
-        public event EventHandler OnStopAnimation;
+        public event EventHandler? OnStopAnimation;
 
         /// <summary>
         /// Called when the Lottie animation is repeated
         /// </summary>
-        public event EventHandler OnRepeatAnimation;
+        public event EventHandler? OnRepeatAnimation;
 
         /// <summary>
         /// Called when the Lottie animation is clicked
         /// </summary>
-        public event EventHandler Clicked;
+        public event EventHandler? Clicked;
 
         /// <summary>
         /// Called when the Lottie animation is playing with the current progress
         /// </summary>
-        public event EventHandler<float> OnAnimationUpdate;
+        public event EventHandler<float>? OnAnimationUpdate;
 
         /// <summary>
         /// Called when the Lottie animation is loaded with the Lottie Composition as parameter
         /// </summary>
-        public event EventHandler<object> OnAnimationLoaded;
+        public event EventHandler<object>? OnAnimationLoaded;
 
         /// <summary>
         /// Called when the animation fails to load or when an exception happened when trying to play
         /// </summary>
-        public event EventHandler<Exception> OnFailure;
+        public event EventHandler<Exception>? OnFailure;
 
         /// <summary>
         /// Called when the Lottie animation is finished playing
         /// </summary>
-        public event EventHandler OnFinishedAnimation;
+        public event EventHandler? OnFinishedAnimation;
 
         internal void InvokePlayAnimation()
         {
@@ -367,14 +364,14 @@ namespace Lottie.Forms
             Command.ExecuteCommandIfPossible(this);
         }
 
-        internal ICommand PlayCommand { get; set; }
-        internal ICommand PauseCommand { get; set; }
-        internal ICommand ResumeCommand { get; set; }
-        internal ICommand StopCommand { get; set; }
-        internal ICommand ClickCommand { get; set; }
-        internal ICommand PlayMinAndMaxFrameCommand { get; set; }
-        internal ICommand PlayMinAndMaxProgressCommand { get; set; }
-        internal ICommand ReverseAnimationSpeedCommand { get; set; }
+        internal ICommand? PlayCommand { get; set; }
+        internal ICommand? PauseCommand { get; set; }
+        internal ICommand? ResumeCommand { get; set; }
+        internal ICommand? StopCommand { get; set; }
+        internal ICommand? ClickCommand { get; set; }
+        internal ICommand? PlayMinAndMaxFrameCommand { get; set; }
+        internal ICommand? PlayMinAndMaxProgressCommand { get; set; }
+        internal ICommand? ReverseAnimationSpeedCommand { get; set; }
 
         /// <summary>
         /// Simulate a click action on the view
@@ -385,7 +382,7 @@ namespace Lottie.Forms
         }
 
         /// <summary>
-        /// Plays the animation from the beginning. If speed is < 0, it will start at the end and play towards the beginning
+        /// Plays the animation from the beginning. If speed is &lt; 0, it will start at the end and play towards the beginning
         /// </summary>
         public void PlayAnimation()
         {
@@ -393,7 +390,7 @@ namespace Lottie.Forms
         }
 
         /// <summary>
-        /// Continues playing the animation from its current position. If speed < 0, it will play backwards from the current position.
+        /// Continues playing the animation from its current position. If speed &lt; 0, it will play backwards from the current position.
         /// </summary>
         public void ResumeAnimation()
         {
@@ -440,14 +437,13 @@ namespace Lottie.Forms
             Animation = path;
         }
 
-        public void SetAnimationFromEmbeddedResource(string resourceName, Assembly assembly = null)
+        public void SetAnimationFromEmbeddedResource(string resourceName, Assembly? assembly = null)
         {
+            ArgumentException.ThrowIfNullOrWhiteSpace(resourceName);
             AnimationSource = AnimationSource.EmbeddedResource;
 
-            if (assembly == null)
-                assembly = Application.Current.GetType().Assembly;
-
-            Animation = $"resource://{resourceName}?assembly={Uri.EscapeUriString(assembly.FullName)}";
+            assembly ??= Microsoft.Maui.Controls.Application.Current?.GetType().Assembly ?? GetType().Assembly;
+            Animation = $"resource://{resourceName}?assembly={Uri.EscapeDataString(assembly.FullName ?? assembly.GetName().Name ?? string.Empty)}";
         }
 
         public void SetAnimationFromJson(string json)
@@ -466,6 +462,51 @@ namespace Lottie.Forms
         {
             AnimationSource = AnimationSource.Stream;
             Animation = stream;
+        }
+
+        // Resolves an EmbeddedResource animation: "name.json" (looked up in the app assembly) or
+        // "resource://name.json?assembly=<full name>" as built by SetAnimationFromEmbeddedResource.
+        // The name may be the full manifest name or just its tail ("LottieLogo1.json").
+        internal Stream? GetStreamFromAssembly()
+        {
+            if (Animation is not string embeddedAnimation || string.IsNullOrWhiteSpace(embeddedAnimation))
+                return null;
+
+            Assembly? assembly = null;
+            string resourceName = embeddedAnimation;
+
+            if (embeddedAnimation.StartsWith("resource://", StringComparison.OrdinalIgnoreCase))
+            {
+                var rest = embeddedAnimation.Substring("resource://".Length);
+                int query = rest.IndexOf('?');
+                resourceName = query >= 0 ? rest.Substring(0, query) : rest;
+                const string AssemblyKey = "assembly=";
+                int key = query >= 0 ? rest.IndexOf(AssemblyKey, query, StringComparison.OrdinalIgnoreCase) : -1;
+                if (key >= 0)
+                {
+                    var assemblyName = Uri.UnescapeDataString(rest.Substring(key + AssemblyKey.Length));
+                    try { assembly = Assembly.Load(new AssemblyName(assemblyName)); }
+                    catch (Exception ex) when (ex is FileNotFoundException or FileLoadException or BadImageFormatException) { assembly = null; }
+                }
+            }
+
+            assembly ??= Microsoft.Maui.Controls.Application.Current?.GetType().Assembly;
+            if (assembly is null)
+                return null;
+
+            var stream = assembly.GetManifestResourceStream(resourceName)
+                ?? assembly.GetManifestResourceStream($"{assembly.GetName().Name}.{resourceName}");
+            if (stream is not null)
+                return stream;
+
+            // Resources in sub-folders are named "<Assembly>.<Folder>.<File>": match on the tail.
+            foreach (var name in assembly.GetManifestResourceNames())
+            {
+                if (name.EndsWith("." + resourceName, StringComparison.OrdinalIgnoreCase)
+                    || name.EndsWith("." + resourceName.Replace('/', '.').Replace('\\', '.'), StringComparison.OrdinalIgnoreCase))
+                    return assembly.GetManifestResourceStream(name);
+            }
+            return null;
         }
 
         // setImageAssetDelegate(ImageAssetDelegate assetDelegate) {

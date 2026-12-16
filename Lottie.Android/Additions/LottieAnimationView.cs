@@ -19,7 +19,7 @@ public partial class LottieAnimationView
     {
         private readonly Func<LottieImageAsset, Android.Graphics.Bitmap?> _funcAssetLoad = funcAssetLoad;
 
-        public Android.Graphics.Bitmap? FetchBitmap(LottieImageAsset asset)
-            => _funcAssetLoad(asset);
+        public Android.Graphics.Bitmap? FetchBitmap(LottieImageAsset? asset)
+            => asset is null ? null : _funcAssetLoad(asset);
     }
 }

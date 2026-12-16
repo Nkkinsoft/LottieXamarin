@@ -1,7 +1,7 @@
 ﻿using Android.Runtime;
 using static Android.Views.View;
 
-namespace Lottie.Forms.Platforms.Android
+namespace Lottie.Maui.Platforms.Android
 {
     public class ClickListener : Java.Lang.Object, IOnClickListener
     {
@@ -13,9 +13,9 @@ namespace Lottie.Forms.Platforms.Android
         {
         }
 
-        public Action OnClickImpl { get; set; }
+        public Action? OnClickImpl { get; set; }
 
-        public void OnClick(global::Android.Views.View v)
+        public void OnClick(global::Android.Views.View? v)
         {
             OnClickImpl?.Invoke();
         }

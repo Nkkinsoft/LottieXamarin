@@ -1,7 +1,7 @@
-﻿namespace Lottie.Forms
+﻿namespace Lottie.Maui
 {
+    /// <summary>Reserved for a platform-neutral composition type.</summary>
     public interface ILottieComposition : IDisposable
     {
-        //TODO: Implement native per platform
     }
 }

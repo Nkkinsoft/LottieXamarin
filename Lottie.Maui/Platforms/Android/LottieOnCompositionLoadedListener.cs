@@ -1,7 +1,7 @@
 ﻿using Android.Runtime;
 using Com.Airbnb.Lottie;
 
-namespace Lottie.Forms.Platforms.Android
+namespace Lottie.Maui.Platforms.Android
 {
     public class LottieOnCompositionLoadedListener : Java.Lang.Object, ILottieOnCompositionLoadedListener
     {
@@ -13,11 +13,11 @@ namespace Lottie.Forms.Platforms.Android
         {
         }
 
-        public Action<object> OnCompositionLoadedImpl { get; set; }
+        public Action<object>? OnCompositionLoadedImpl { get; set; }
 
-        public void OnCompositionLoaded(LottieComposition p0)
+        public void OnCompositionLoaded(LottieComposition? p0)
         {
-            OnCompositionLoadedImpl?.Invoke(p0);
+            if (p0 is not null) OnCompositionLoadedImpl?.Invoke(p0);
         }
     }
 }

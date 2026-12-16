@@ -1,64 +1,61 @@
-# Com.Nkkinsoft.Android.Lottie
+# LottieXamarin
 
-<p align="center">
-  <img src="assets/icon.svg" alt="Lottie Android Binding" width="128" height="128">
-</p>
+.NET 11 bindings and a .NET MAUI handler for [Lottie](https://airbnb.design/lottie/) animations on Android and iOS. This is a community fork, not an official Airbnb release. Xamarin.Forms and the unsupported macOS, Mac Catalyst, tvOS, Windows and Tizen implementations have been removed.
 
-<p align="center">
-  <strong>Lottie Android binding for .NET (nkkinsoft fork)</strong> — Render After Effects animations natively on Android via Xamarin/.NET for Android. Based on <a href="https://github.com/airbnb/lottie-android/releases/tag/6.7.1">lottie-android 6.7.1</a>.
-</p>
+## Packages
 
-<p align="center">
-  <a href="https://www.nuget.org/packages/Com.Nkkinsoft.Android.Lottie/"><img src="https://img.shields.io/nuget/v/Com.Nkkinsoft.Android.Lottie?label=NuGet&color=cc3333&logo=nuget" alt="NuGet version"></a>
-  <a href="https://www.nuget.org/packages/Com.Nkkinsoft.Android.Lottie/"><img src="https://img.shields.io/nuget/dt/Com.Nkkinsoft.Android.Lottie?color=0d9488&logo=nuget" alt="NuGet downloads"></a>
-  <a href="https://github.com/airbnb/lottie-android/releases"><img src="https://img.shields.io/badge/Upstream-6.7.1-14b8a6?logo=airbnb" alt="Upstream version"></a>
-  <a href="https://github.com/Nkkinsoft/LottieXamarin"><img src="https://img.shields.io/badge/Binding-LottieXamarin-661818?logo=xamarin" alt="Binding project"></a>
-  <img src="https://img.shields.io/badge/TFM-net10.0--android%20%7C%20net11.0--android-0f1011?logo=dotnet" alt="Target frameworks">
-  <img src="https://img.shields.io/badge/C%23-15-0f1011?logo=csharp" alt="C# 15">
-  <img src="https://img.shields.io/badge/Nullable-enabled-14b8a6" alt="Nullable enabled">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-cc3333" alt="License"></a>
-</p>
+| Project | Package | Version | Targets | Native library |
+| --- | --- | --- | --- | --- |
+| `Lottie.Android` | `Com.Nkkinsoft.Android.Lottie` | 7.0.0 | `net11.0-android` (API 24+) | lottie-android 6.7.1 |
+| `Lottie.iOS` | `Com.Nkkinsoft.iOS.Lottie` | 3.0.0 | `net11.0-ios` (iOS 15+) | lottie-ios 2.5.x (Objective-C `LOT*` API) |
+| `Lottie.Maui` | `Com.Nkkinsoft.Maui.Lottie` | 2.0.0 | .NET MAUI 11 on Android and iOS | uses the two bindings |
 
-> **Note:** This is a community fork by **nkkinsoft**. The official Airbnb package is `Com.Airbnb.Android.Lottie`. This fork provides .NET 10/11, C# 15 support, modernized bindings, and trimmed-AOT compatibility.
+None of the packages require preview features.
 
----
+## .NET MAUI
 
-## Why this binding?
+```csharp
+// MauiProgram.cs
+using Lottie.Maui;
 
-| Concern | This Package |
-|---------|--------------|
-| **Upstream parity** | Tracks [lottie-android](https://github.com/airbnb/lottie-android) releases (currently **6.7.1**) |
-| **Modern .NET** | `net10.0-android` + `net11.0-android`, C# 15, primary constructors, `Nullable`/`ImplicitUsings` enabled |
-| **Trim-safe** | Annotated for .NET trimming / R8; no reflection surprises in Release AOT |
-| **Async-first** | `Task<T>` overloads for every load operation (`FromAssetFileNameAsync`, `FromJsonStringAsync`, …) |
-| **Zero-conflict** | Single `Metadata.xml` — no duplicate-type conflicts with other AndroidX bindings |
-| **Symbols included** | `.snupkg` published alongside every release for debugging |
-
----
-
-## Install
-
-```xml
-<!-- PackageReference -->
-<PackageReference Include="Com.Nkkinsoft.Android.Lottie" Version="6.7.2" />
-
-<!-- Or via CLI -->
-dotnet add package Com.Nkkinsoft.Android.Lottie --version 6.7.2
+builder.UseMauiApp<App>().UseLottie();
 ```
 
-**Requirements**
-- .NET 10+ (`net10.0-android`) or .NET 11 (`net11.0-android`)
-- Android API 24+ (`minSdkVersion 24`)
-- `AndroidX.AppCompat` 1.8.0+ (transitive)
-- `OkIO` 3.9.0+ (transitive)
-
----
-
-## Quick Start
+Put `animation.json` in `Resources/Raw` (build action `MauiAsset`), then:
 
 ```xml
-<!-- Resources/layout/activity_main.axml -->
+<ContentPage xmlns:lottie="clr-namespace:Lottie.Maui;assembly=Lottie.Maui" ...>
+    <lottie:AnimationView Animation="animation.json"
+                          AnimationSource="AssetOrBundle"
+                          RepeatMode="Infinite"
+                          HeightRequest="200"
+                          Clicked="OnAnimationClicked" />
+</ContentPage>
+```
+
+| Source | How |
+| --- | --- |
+| App asset (Android `assets/`, iOS bundle) | `Animation="name.json"` with `AnimationSource="AssetOrBundle"` (the default) |
+| JSON text | `SetAnimationFromJson(json)` |
+| Remote or local URL | `SetAnimationFromUrl(url)` (iOS downloads it asynchronously; failures raise `OnFailure`) |
+| Stream | `SetAnimationFromStream(stream)` |
+| Embedded resource | `SetAnimationFromEmbeddedResource("name.json", typeof(App).Assembly)`; the name can be the full manifest name or just the file name |
+
+Playback: `PlayAnimation()`, `PauseAnimation()`, `ResumeAnimation()`, `StopAnimation()`, `PlayMinAndMaxFrame()`, `PlayMinAndMaxProgress()`, `ReverseAnimationSpeed()`. `RepeatMode` is `Restart`, `Reverse` (with `RepeatCount` extra plays) or `Infinite`. `IsAnimating` and `Duration` (milliseconds) are updated by the control, and the events `OnAnimationLoaded`, `OnPlayAnimation`, `OnPauseAnimation`, `OnResumeAnimation`, `OnStopAnimation`, `OnRepeatAnimation`, `OnFinishedAnimation`, `OnAnimationUpdate` (Android), `OnFailure` and `Clicked` report what happens. `MinFrame`/`MaxFrame`/`MinProgress`/`MaxProgress`, `ImageAssetsFolder` and `EnableMergePathsForKitKatAndAbove` apply on Android; on iOS `ImageAssetsFolder` names a bundle folder that holds the images.
+
+The sample app in `Samples/Maui/Lottie.Sample` shows an asset animation with playback buttons and an embedded-resource animation.
+
+## Android binding
+
+```xml
+<PackageReference Include="Com.Nkkinsoft.Android.Lottie" Version="7.0.0" />
+```
+
+Place `animation.json` in your app's `Assets` folder (build action `AndroidAsset`):
+
+```xml
 <com.airbnb.lottie.LottieAnimationView
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/animation_view"
     android:layout_width="200dp"
     android:layout_height="200dp"
@@ -68,150 +65,63 @@ dotnet add package Com.Nkkinsoft.Android.Lottie --version 6.7.2
 ```
 
 ```csharp
-// Activity.cs
 using Com.Airbnb.Lottie;
 
-protected override void OnCreate(Bundle? savedInstanceState)
+var composition = await LottieComposition.Factory.FromAssetFileNameAsync(this, "animation.json");
+if (composition is not null)
 {
-    base.OnCreate(savedInstanceState);
-    SetContentView(Resource.Layout.activity_main);
-
-    var animationView = FindViewById<LottieAnimationView>(Resource.Id.animation_view);
-    
-    // Or load programmatically
-    animationView.SetAnimation("loading.json");
+    animationView.Composition = composition;
     animationView.PlayAnimation();
 }
 ```
 
----
+`LottieComposition.Factory` also has `FromJsonStringAsync(json)` and `FromInputStreamAsync(stream)` (each takes an optional `CancellationToken`), and `LottieAnimationView.SetImageAssetDelegate(Func<LottieImageAsset, Bitmap?>)` supplies images from code. `Transforms/Metadata.xml` leaves out some upstream types (generic value callbacks, keyframe internals, the network package), so the managed API is not a one-to-one copy of lottie-android.
 
-## Async API (Recommended)
+## iOS binding
 
 ```csharp
-using Com.Airbnb.Lottie;
-using System.Threading.Tasks;
+using Airbnb.Lottie;
 
-public async Task LoadAnimationAsync(string assetName)
-{
-    var composition = await LottieComposition.Factory.FromAssetFileNameAsync(this, assetName);
-    if (composition != null)
-    {
-        animationView.Composition = composition;
-        animationView.PlayAnimation();
-    }
-}
-
-// From JSON string (network-loaded animations)
-var json = await httpClient.GetStringAsync("https://cdn.example.com/anim.json");
-var composition = await LottieComposition.Factory.FromJsonStringAsync(json);
-
-// From stream
-using var stream = await httpClient.GetStreamAsync("https://cdn.example.com/anim.json");
-var composition = await LottieComposition.Factory.FromInputStreamAsync(stream);
+var animation = LOTAnimationView.AnimationNamed("LottieLogo1");   // LottieLogo1.json in the app bundle
+View.AddSubview(animation);
+bool finished = await animation.PlayAsync();   // also PlayToProgressAsync, PlayFromProgressAsync, PlayToFrameAsync, PlayFromFrameAsync
 ```
 
----
+The binding wraps the checked-in `libLottie-ios.a`, a build of lottie-ios 2.5.x, the last release with an Objective-C API (lottie-ios 3 and 4 are Swift-only and need a different kind of binding).
 
-## Key Types
+### iOS simulator on Apple silicon
 
-| Type | Purpose |
-|------|---------|
-| `LottieAnimationView` | Main view — XML or programmatic |
-| `LottieComposition` | Immutable animation data model |
-| `LottieComposition.Factory` | Async/sync loaders (`FromAssetFileNameAsync`, `FromJsonStringAsync`, …) |
-| `LottieDrawable` | Drawable variant for `ImageView`/custom views |
-| `LottieProperty` | Animated properties (color, position, opacity, …) for dynamic overrides |
-| `ICancellable` | Cancel in-flight loads |
-| `LottieListener` / `IOnCompositionLoadedListener` | Completion callbacks |
-
----
-
-## Migration from 4.x (LottieXamarin 4.2.2)
-
-| 4.x | 6.x |
-|-----|-----|
-| `LottieAnimationView.SetAnimation(string)` | `LottieAnimationView.SetAnimation(string)` ✓ |
-| `LottieAnimationView.Progress` | `LottieAnimationView.Progress` ✓ |
-| `LottieCompositionFactory.FromAssetFileName` | `LottieComposition.Factory.FromAssetFileNameAsync` |
-| `LottieCompositionFactory.FromJsonString` | `LottieComposition.Factory.FromJsonStringAsync` |
-| `app:lottie_rawRes` | **Removed** — use `FromAssetFileNameAsync` |
-| `LottieDrawable` | Still available, prefer `LottieAnimationView` |
-
-**Breaking:** Sync factory methods return `ICancellable`; prefer `*Async` overloads returning `Task<LottieComposition?>`.
-
----
-
-## ProGuard / R8 / Trimming
-
-No extra rules needed — the binding includes `[DynamicallyAccessedMembers]` annotations. For full AOT (`ReleaseFullAot`):
-
-```xml
-<PropertyGroup Condition="'$(Configuration)' == 'ReleaseFullAot'">
-  <PublishReadyToRun>true</PublishReadyToRun>
-  <EnableLLVM>true</EnableLLVM>
-  <AndroidLinkMode>SdkOnly</AndroidLinkMode>
-  <TrimmerRootAssembly Include="Com.Nkkinsoft.Android.Lottie" RootMode="library" />
-</PropertyGroup>
-```
-
----
-
-## Building from Source
+`libLottie-ios.a` is a fat archive with `arm64` (devices) and `x86_64` (simulator) slices, but no `arm64` simulator slice. Device builds work everywhere. On an Apple-silicon Mac, run simulator builds as Intel:
 
 ```bash
-# Prerequisites
-dotnet workload install android
-
-# Build Release (produces .nupkg + .snupkg in artifacts/)
-dotnet build Lottie.Android/Lottie.Android.csproj -c Release
-
-# Pack
-dotnet pack Lottie.Android/Lottie.Android.csproj -c Release -o ./artifacts
+dotnet build -f net11.0-ios -p:RuntimeIdentifier=iossimulator-x64
 ```
 
----
+The lasting fix is an `xcframework` with an `arm64` simulator slice, built on a Mac from lottie-ios 2.5.3 (`xcodebuild -create-xcframework` with device and simulator builds), then referenced as `<NativeReference Include="Lottie.xcframework">`.
 
-## Versioning
+## Building and packing
 
-| This Package | Upstream (lottie-android) | Notes |
-|--------------|---------------------------|-------|
-| 6.7.2 | 6.7.1 | .NET 10/11, C# 15, async API |
-| 4.2.2 | 4.2.2 | Legacy Xamarin binding |
-
-We follow upstream **minor.patch**; binding improvements increment **build metadata** (e.g., `6.7.2.1`).
-
----
-
-## License
-
-Apache-2.0 — same as [lottie-android](https://github.com/airbnb/lottie-android/blob/master/LICENSE).
+You need the stable .NET 11 SDK pinned by `global.json` and the applicable workloads: `dotnet workload install android ios maui`. On Windows, run:
 
 ```
-Copyright 2024 Baseflow
-Copyright 2024 Airbnb, Inc.
-Copyright 2024 nkkinsoft (fork modifications)
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
+build-pack.cmd
 ```
 
----
+It packs `Lottie.Android`, `Lottie.iOS` and `Lottie.Maui` into `artifacts\nuget` (`.nupkg` and `.snupkg`) and builds the Android sample in Release. Elsewhere:
 
-## Contributing
+```bash
+dotnet pack Lottie.Android/Lottie.Android.csproj -c Release -o artifacts/nuget
+dotnet pack Lottie.iOS/Lottie.iOS.csproj -c Release -o artifacts/nuget
+dotnet pack Lottie.Maui/Lottie.Maui.csproj -c Release -o artifacts/nuget
+```
 
-1. Fork the [binding repo](https://github.com/Nkkinsoft/LottieXamarin)
-2. Update `Directory.Build.props` version
-3. Modernize any generated `.cs` in `Additions/`
-4. Run `dotnet build -c Release` — zero warnings expected
-5. Open PR with upstream changelog link
+`Lottie.slnx` is the primary solution and contains the three libraries and the MAUI sample. `Lottie.Android` checks its public API against the published 6.7.4 package when it packs. Apple native link and runtime validation requires macOS and is enforced by the Apple CI job.
 
----
+See `MODERNIZATION-REPORT.md` and `PERFORMANCE-REPORT.md` for the validated platform matrix, removals, measurements and remaining native limitations.
 
-## Links
+## License and links
 
-- **Upstream:** https://github.com/airbnb/lottie-android
-- **Binding source (this fork):** https://github.com/Nkkinsoft/LottieXamarin
-- **NuGet (this fork):** https://www.nuget.org/packages/Com.Nkkinsoft.Android.Lottie
-- **Issues:** https://github.com/Nkkinsoft/LottieXamarin/issues
-- **Sample animations:** https://lottiefiles.com
+Licensed under [Apache-2.0](LICENSE). Lottie is an [Airbnb project](https://github.com/airbnb/lottie-android); this fork is maintained separately.
+
+- [Repository and issues](https://github.com/Nkkinsoft/LottieXamarin)
+- [Android package](https://www.nuget.org/packages/Com.Nkkinsoft.Android.Lottie/)

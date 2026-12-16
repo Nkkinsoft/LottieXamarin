@@ -1,11 +1,14 @@
 using System;
+using Foundation;
 using AppKit;
 using CoreGraphics;
-using Foundation;
 using ObjCRuntime;
 
 namespace Airbnb.Lottie
 {
+	// typedef void (^LOTAnimationCompletionBlock)(BOOL);
+	delegate void LOTAnimationCompletionBlock (bool animationFinished);
+
 	// @interface LOTComposition : NSObject
 	[BaseType (typeof(NSObject))]
 	interface LOTComposition
@@ -205,11 +208,8 @@ namespace Airbnb.Lottie
 		unsafe CGPath StartKeyframe (nfloat currentFrame, nfloat startKeyframe, nfloat endKeyframe, nfloat interpolatedProgress);
 	}
 
-	// typedef void (^LOTAnimationCompletionBlock)(BOOL);
-    delegate void LOTAnimationCompletionBlock (bool animationFinished);
-
 	// @interface LOTAnimationView : NSView
-	[BaseType (typeof(NSView))]
+	[BaseType (typeof(AppKit.NSView))]
 	interface LOTAnimationView
 	{
 		// +(instancetype _Nonnull)animationNamed:(NSString * _Nonnull)animationName;
@@ -335,7 +335,7 @@ namespace Airbnb.Lottie
 
 		// -(void)setValueDelegate:(id<LOTValueDelegate> _Nonnull)delegates forKeypath:(LOTKeypath * _Nonnull)keypath;
 		[Export ("setValueDelegate:forKeypath:")]
-        void SetValueDelegate (NSObject delegates, LOTKeypath keypath);
+		void SetValueDelegate (NSObject delegates, LOTKeypath keypath);
 
 		// -(NSArray * _Nullable)keysForKeyPath:(LOTKeypath * _Nonnull)keypath;
 		[Export ("keysForKeyPath:")]

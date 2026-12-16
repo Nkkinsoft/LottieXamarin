@@ -1,24 +1,27 @@
-﻿namespace Lottie.Sample
+namespace Lottie.Sample;
+
+public partial class MainPage : ContentPage
 {
-    public partial class MainPage : ContentPage
+    public MainPage()
     {
-        int count = 0;
-
-        public MainPage()
-        {
-            InitializeComponent();
-        }
-
-        private void OnCounterClicked(object sender, EventArgs e)
-        {
-            count++;
-
-            if (count == 1)
-                CounterBtn.Text = $"Clicked {count} time";
-            else
-                CounterBtn.Text = $"Clicked {count} times";
-
-            SemanticScreenReader.Announce(CounterBtn.Text);
-        }
+        InitializeComponent();
+        Embedded.SetAnimationFromEmbeddedResource("LottieLogo1.json", typeof(MainPage).Assembly);
     }
+
+    private void OnAnimationLoaded(object? sender, object composition) =>
+        Status.Text = $"Loaded: {Logo.Duration} ms";
+
+    private void OnFailure(object? sender, Exception error) => Status.Text = $"Failed: {error.Message}";
+
+    private void OnLogoClicked(object? sender, EventArgs e) => Status.Text = "Tapped";
+
+    private void OnPause(object? sender, EventArgs e) => Logo.PauseAnimation();
+
+    private void OnResume(object? sender, EventArgs e) => Logo.ResumeAnimation();
+
+    private void OnStop(object? sender, EventArgs e) => Logo.StopAnimation();
+
+    private void OnPlay(object? sender, EventArgs e) => Logo.PlayAnimation();
+
+    private void OnEmbeddedFinished(object? sender, EventArgs e) => Status.Text = "Embedded animation finished";
 }

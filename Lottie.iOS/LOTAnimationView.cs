@@ -1,64 +1,34 @@
-﻿using System;
 using System.Threading.Tasks;
 using Foundation;
+using System.Runtime.InteropServices;
 
 namespace Airbnb.Lottie
 {
+    /// <summary>Task-based helpers over the completion-block playback methods.</summary>
     public partial class LOTAnimationView
-    {/*
-        /// <summary>
-        /// Asynchronously play the animation.
-        /// </summary>
-        public async Task<bool> PlayAsync()
+    {
+        /// <summary>Plays the animation; the task completes with <see langword="true"/> when it finishes, or <see langword="false"/> when it is interrupted.</summary>
+        public Task<bool> PlayAsync() => Run(completion => PlayWithCompletion(completion));
+
+        /// <summary>Plays from the current position to <paramref name="toProgress"/> (0–1).</summary>
+        public Task<bool> PlayToProgressAsync(NFloat toProgress) => Run(completion => PlayToProgress(toProgress, completion));
+
+        /// <summary>Plays from <paramref name="fromStartProgress"/> to <paramref name="toEndProgress"/> (0–1).</summary>
+        public Task<bool> PlayFromProgressAsync(NFloat fromStartProgress, NFloat toEndProgress) =>
+            Run(completion => PlayFromProgress(fromStartProgress, toEndProgress, completion));
+
+        /// <summary>Plays from the current position to <paramref name="toFrame"/>.</summary>
+        public Task<bool> PlayToFrameAsync(NSNumber toFrame) => Run(completion => PlayToFrame(toFrame, completion));
+
+        /// <summary>Plays from <paramref name="fromStartFrame"/> to <paramref name="toEndFrame"/>.</summary>
+        public Task<bool> PlayFromFrameAsync(NSNumber fromStartFrame, NSNumber toEndFrame) =>
+            Run(completion => PlayFromFrame(fromStartFrame, toEndFrame, completion));
+
+        private static Task<bool> Run(System.Action<LOTAnimationCompletionBlock> start)
         {
-            var tcs = new TaskCompletionSource<bool>();
-            
-            this.CompletionBlock = animationFinished => tcs.SetResult(true);
-            
-            this.Play();
-
-            return await tcs.Task;
+            var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            start(finished => tcs.TrySetResult(finished));
+            return tcs.Task;
         }
-
-		/// <summary>
-		/// Plays the animation from its current position to a specific progress.
-		/// The animation will start from its current position.
-		/// </summary>
-		public Task<bool> PlayToProgressAsync(nfloat toProgress)
-		{
-			var tcs = new TaskCompletionSource<bool>();
-
-			this.PlayToProgress(toProgress, (bool animationFinished) => tcs.SetResult(animationFinished));
-
-			return tcs.Task;
-		}
-
-		public Task<bool> PlayFromProgressAsync(nfloat fromStartProgress, nfloat toEndProgress)
-		{
-			var tcs = new TaskCompletionSource<bool>();
-
-			this.PlayFromProgress(fromStartProgress, toEndProgress, (bool animationFinished) => tcs.SetResult(animationFinished));
-
-			return tcs.Task;
-		}
-
-		public Task<bool> PlayToFrameAsync(NSNumber toFrame)
-		{
-			var tcs = new TaskCompletionSource<bool>();
-
-			this.PlayToFrame(toFrame, (bool animationFinished) => tcs.SetResult(animationFinished));
-
-			return tcs.Task;
-		}
-
-		public Task<bool> PlayFromFrameAsync(NSNumber fromStartFrame, NSNumber toEndFrame)
-		{
-			var tcs = new TaskCompletionSource<bool>();
-
-			this.PlayFromFrame(fromStartFrame, toEndFrame, (bool animationFinished) => tcs.SetResult(animationFinished));
-
-			return tcs.Task;
-		}
-        */
     }
 }

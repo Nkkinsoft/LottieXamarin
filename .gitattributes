@@ -29,5 +29,9 @@
 *.jpeg    binary
 *.jpg     binary
 *.nupkg   binary
+*.snupkg  binary
+*.aar     binary
+*.jar     binary
+*.a       binary
 *.png     binary
 *.sdf     binary

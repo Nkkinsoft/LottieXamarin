@@ -1,7 +1,7 @@
 ﻿using System.IO;
 using Com.Airbnb.Lottie;
 
-namespace Lottie.Forms.Platforms.Android
+namespace Lottie.Maui.Platforms.Android
 {
     public static class AnimationViewExtensions
     {
@@ -37,7 +37,7 @@ namespace Lottie.Forms.Platforms.Android
             }
         }
 
-        public static void TrySetAnimation(this LottieAnimationView lottieAnimationView, AnimationView animationView, object animation)
+        public static void TrySetAnimation(this LottieAnimationView lottieAnimationView, AnimationView animationView, object? animation)
         {
             if (lottieAnimationView == null)
                 throw new ArgumentNullException(nameof(lottieAnimationView));
@@ -63,7 +63,7 @@ namespace Lottie.Forms.Platforms.Android
                     lottieAnimationView.SetAnimation(streamAnimation, null);
                     break;
                 case null:
-                    lottieAnimationView.ClearAnimation();
+                    lottieAnimationView.CancelAnimation();
                     break;
                 default:
                     break;
@@ -72,24 +72,22 @@ namespace Lottie.Forms.Platforms.Android
 
         public static void ConfigureRepeat(this LottieAnimationView lottieAnimationView, RepeatMode repeatMode, int repeatCount)
         {
-            if (lottieAnimationView == null)
-                throw new ArgumentNullException(nameof(lottieAnimationView));
-
-            lottieAnimationView.RepeatCount = repeatCount;
+            ArgumentNullException.ThrowIfNull(lottieAnimationView);
 
             switch (repeatMode)
             {
                 case RepeatMode.Infinite:
-                    {
-                        lottieAnimationView.RepeatCount = int.MaxValue;
-                        lottieAnimationView.RepeatMode = LottieDrawable.Infinite;
-                        break;
-                    }
-                case RepeatMode.Restart:
+                    // LottieDrawable.Infinite is a repeat *count* (-1), not a repeat mode.
                     lottieAnimationView.RepeatMode = LottieDrawable.Restart;
+                    lottieAnimationView.RepeatCount = LottieDrawable.Infinite;
                     break;
                 case RepeatMode.Reverse:
                     lottieAnimationView.RepeatMode = LottieDrawable.Reverse;
+                    lottieAnimationView.RepeatCount = repeatCount;
+                    break;
+                default:
+                    lottieAnimationView.RepeatMode = LottieDrawable.Restart;
+                    lottieAnimationView.RepeatCount = repeatCount;
                     break;
             }
         }

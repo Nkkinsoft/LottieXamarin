@@ -1,10 +1,10 @@
 ﻿using System.Windows.Input;
 
-namespace Lottie.Forms
+namespace Lottie.Maui
 {
     public static class LottieExtensions
     {
-        public static void ExecuteCommandIfPossible(this ICommand command, object parameter = null)
+        public static void ExecuteCommandIfPossible(this ICommand? command, object? parameter = null)
         {
             if (command?.CanExecute(parameter) == true)
             {

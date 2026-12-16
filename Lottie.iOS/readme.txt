@@ -1,23 +1,10 @@
----------------------------------
-Lottie
----------------------------------
+Lottie for .NET for iOS (Com.Nkkinsoft.iOS.Lottie) - lottie-ios 2.5.x (Objective-C LOT* API), .NET 10/11, iOS 15+
 
-Lottie is a mobile library for Android and iOS that parses Adobe After Effects animations exported as json with Bodymovin and renders them natively on mobile!
+var animation = LOTAnimationView.AnimationNamed("LottieLogo1");   // LottieLogo1.json in the app bundle
+View.AddSubview(animation);
+bool finished = await animation.PlayAsync();
 
-Using Lottie on Xamarin.iOS:
+Simulator on Apple silicon: the native library has an x86_64 simulator slice only, so run the
+simulator build as iossimulator-x64 (Rosetta). Devices (arm64) are unaffected.
 
-LOTAnimationView animation = LOTAnimationView.AnimationNamed("LottieLogo1");
-this.View.AddSubview(animation);
-animation.PlayWithCompletion((animationFinished) => {
-  // Do Something
-});
-
-//You can also use the awaitable version
-var animationFinished = await animation.PlayAsync();
-
----------------------------------
-Star on Github if this project helps you: https://github.com/Baseflow/LottieXamarin
-
-Commercial support is available. Integration with your app or services, samples, feature request, etc. Email: hello@baseflow.com
-Powered by: https://baseflow.com
----------------------------------
+Docs: https://github.com/Nkkinsoft/LottieXamarin

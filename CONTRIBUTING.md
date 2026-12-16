@@ -17,4 +17,4 @@ git clone https://github.com/{YourFork}/LottieXamarin.git
 
 If you are using SourceTree or another kind of visual git application, enter the url to your fork in the add new repository field.
 
-After you are done pull the develop branch, and open `Lottie.sln` in Visual Studio to get started.
+Install the stable .NET 11 SDK and applicable Android/iOS workloads, then open `Lottie.slnx`. Before a pull request, build the affected projects in Release, pack all changed libraries, inspect the package contents, and state which native platforms were actually validated. Never commit credentials, signing material, `bin`, `obj`, or generated packages.

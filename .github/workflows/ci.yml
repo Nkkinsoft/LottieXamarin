@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install workloads
+        run: dotnet workload install android maui
+      - name: Build Android binding
+        run: dotnet build Lottie.Android/Lottie.Android.csproj -c Release --nologo
+      - name: Build MAUI Android sample
+        run: dotnet build Samples/Maui/Lottie.Sample/Lottie.Sample.csproj -c Release -f net11.0-android --nologo
+
+  apple:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Install workloads
+        run: dotnet workload install ios maui
+      - name: Build iOS binding
+        run: dotnet build Lottie.iOS/Lottie.iOS.csproj -c Release --nologo -p:RuntimeIdentifier=iossimulator-x64
+      - name: Build MAUI iOS sample
+        run: dotnet build Samples/Maui/Lottie.Sample/Lottie.Sample.csproj -c Release -f net11.0-ios --nologo -p:RuntimeIdentifier=iossimulator-x64
+
+  packages:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Install workloads
+        run: dotnet workload install android ios maui
+      - name: Pack
+        shell: pwsh
+        run: |
+          dotnet pack Lottie.Android/Lottie.Android.csproj -c Release -o artifacts/nuget --nologo
+          dotnet pack Lottie.iOS/Lottie.iOS.csproj -c Release -o artifacts/nuget --nologo
+          dotnet pack Lottie.Maui/Lottie.Maui.csproj -c Release -o artifacts/nuget --nologo
+      - uses: actions/upload-artifact@v6
+        with:
+          name: nuget-packages
+          path: |
+            artifacts/nuget/*.nupkg
+            artifacts/nuget/*.snupkg
+          if-no-files-found: error
