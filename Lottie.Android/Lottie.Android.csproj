@@ -12,9 +12,9 @@
     <EnableDefaultItems>false</EnableDefaultItems>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
 
-    <!-- The public API must stay compatible with the published 6.7.4 package. -->
+    <!-- The public API must stay compatible with the latest published package, 6.7.5. -->
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>6.7.4</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>6.7.5</PackageValidationBaselineVersion>
     <!-- These diagnostics are emitted from generated JNI glue for Java APIs intentionally
          excluded in Metadata.xml. Package validation above guards the shipped managed API. -->
     <NoWarn>$(NoWarn);BG8102;BG8400;BG8401;BG8403;BG8503;BG8604;BG8605;BG8606;BG8700;BG8701;BG8800;BG8801;BG8A00;BG8C00;BG8C01;IDISP001;IDISP004;IDISP012;XAOBS001</NoWarn>
