@@ -304,10 +304,28 @@ namespace Lottie.Maui
         /// </summary>
         public event EventHandler? OnRepeatAnimation;
 
+        private EventHandler? _clicked;
+
         /// <summary>
-        /// Called when the Lottie animation is clicked
+        /// Called when the Lottie animation is clicked. The view only takes taps while this event has a handler
+        /// or <see cref="Command"/> is set, so it does not swallow taps meant for its parent otherwise.
         /// </summary>
-        public event EventHandler? Clicked;
+        public event EventHandler? Clicked
+        {
+            add
+            {
+                _clicked += value;
+                Handler?.UpdateValue(nameof(Clicked));
+            }
+            remove
+            {
+                _clicked -= value;
+                Handler?.UpdateValue(nameof(Clicked));
+            }
+        }
+
+        /// <summary>True when a tap on the view has something to do: a <see cref="Clicked"/> handler or a <see cref="Command"/>.</summary>
+        internal bool HasClickHandlers => _clicked is not null || Command is not null;
 
         /// <summary>
         /// Called when the Lottie animation is playing with the current progress
@@ -376,7 +394,7 @@ namespace Lottie.Maui
 
         internal void InvokeClick()
         {
-            Clicked?.Invoke(this, EventArgs.Empty);
+            _clicked?.Invoke(this, EventArgs.Empty);
             Command.ExecuteCommandIfPossible(this);
         }
 

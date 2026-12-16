@@ -29,6 +29,8 @@ namespace Lottie.Maui.Platforms.Ios
             [nameof(AnimationView.Progress)] = MapProgress,
             [nameof(AnimationView.CacheComposition)] = MapCacheComposition,
             [nameof(AnimationView.Frame)] = MapFrame,
+            [nameof(AnimationView.Command)] = MapClickable,
+            [nameof(AnimationView.Clicked)] = MapClickable,
         };
 
         /// <summary>Creates the handler with the default <see cref="PropertyMapper"/>.</summary>
@@ -58,7 +60,8 @@ namespace Lottie.Maui.Platforms.Ios
             platformView.CompletionBlock = _completionBlock;
 
             // LOTAnimationView is a plain UIView: a tap recognizer raises Clicked / Command.
-            _tapRecognizer = new UITapGestureRecognizer(() => VirtualView?.InvokeClick());
+            // Enabled by MapClickable only while Clicked or Command is set.
+            _tapRecognizer = new UITapGestureRecognizer(() => VirtualView?.InvokeClick()) { Enabled = false };
             platformView.AddGestureRecognizer(_tapRecognizer);
 
             if (VirtualView is { } view)
@@ -152,6 +155,14 @@ namespace Lottie.Maui.Platforms.Ios
         {
             if (handler.PlatformView is { SceneModel: not null } platformView)
                 platformView.SetProgressWithFrame(NSNumber.FromInt32(view.Frame));
+        }
+
+        /// <summary>Turns the tap recognizer on only while <see cref="AnimationView.Clicked"/> or <see cref="AnimationView.Command"/> is set.</summary>
+        /// <remarks>An enabled recognizer took taps meant for the parent (a CollectionView item, a TapGestureRecognizer).</remarks>
+        public static void MapClickable(AnimationViewHandler handler, AnimationView view)
+        {
+            if (handler._tapRecognizer is { } tapRecognizer)
+                tapRecognizer.Enabled = view.HasClickHandlers;
         }
 
         private void LoadAnimation(AnimationView view)

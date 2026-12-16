@@ -32,6 +32,8 @@ namespace Lottie.Maui.Platforms.Android
             [nameof(AnimationView.ImageAssetsFolder)] = MapImageAssetsFolder,
             [nameof(AnimationView.EnableMergePathsForKitKatAndAbove)] = MapEnableMergePaths,
             [nameof(AnimationView.Frame)] = MapFrame,
+            [nameof(AnimationView.Command)] = MapClickable,
+            [nameof(AnimationView.Clicked)] = MapClickable,
         };
 
         /// <summary>Creates the handler with the default <see cref="PropertyMapper"/>.</summary>
@@ -87,7 +89,7 @@ namespace Lottie.Maui.Platforms.Android
             platformView.AddAnimatorUpdateListener(_animatorUpdateListener);
             platformView.AddLottieOnCompositionLoadedListener(_compositionLoadedListener);
             platformView.SetFailureListener(_failureListener);
-            platformView.SetOnClickListener(_clickListener);
+            // The click listener is attached by MapClickable, only while Clicked or Command is set.
 
             if (VirtualView is { } virtualView)
                 BindPlaybackCommands(virtualView, platformView);
@@ -219,6 +221,16 @@ namespace Lottie.Maui.Platforms.Android
         public static void MapFrame(AnimationViewHandler handler, AnimationView view)
         {
             if (handler.PlatformView is { } platformView) platformView.Frame = view.Frame;
+        }
+
+        /// <summary>Makes the view clickable only while <see cref="AnimationView.Clicked"/> or <see cref="AnimationView.Command"/> is set.</summary>
+        /// <remarks>An attached click listener makes an Android view clickable, so it took taps meant for its parent (a CollectionView item, a TapGestureRecognizer).</remarks>
+        public static void MapClickable(AnimationViewHandler handler, AnimationView view)
+        {
+            if (handler.PlatformView is not { } platformView) return;
+            bool wantsClicks = view.HasClickHandlers;
+            platformView.SetOnClickListener(wantsClicks ? handler._clickListener : null);
+            platformView.Clickable = wantsClicks; // SetOnClickListener(null) does not reset it
         }
 
         private static void BindPlaybackCommands(AnimationView view, LottieAnimationView platformView)
