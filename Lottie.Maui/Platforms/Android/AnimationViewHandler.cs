@@ -12,6 +12,7 @@ namespace Lottie.Maui.Platforms.Android
         private LottieOnCompositionLoadedListener? _compositionLoadedListener;
         private LottieFailureListener? _failureListener;
         private ClickListener? _clickListener;
+        private int _loadedAnimationVersion = -1;
 
         /// <summary>The property mapper; MAUI applies every entry when the handler connects, then on each change.</summary>
         public static readonly PropertyMapper<AnimationView, AnimationViewHandler> PropertyMapper = new(ViewHandler.ViewMapper)
@@ -126,6 +127,7 @@ namespace Lottie.Maui.Platforms.Android
             _failureListener = null;
             _clickListener = null;
 
+            _loadedAnimationVersion = -1; // a reconnected handler gets a new platform view to load into
             base.DisconnectHandler(platformView);
         }
 
@@ -135,9 +137,18 @@ namespace Lottie.Maui.Platforms.Android
         }
 
         /// <summary>Loads the animation and starts it when <see cref="AnimationView.AutoPlay"/> is set.</summary>
+        /// <remarks>
+        /// Both the <see cref="AnimationView.Animation"/> and <see cref="AnimationView.AnimationSource"/> keys map here, and
+        /// MAUI applies every key when the handler connects: the view's AnimationVersion makes that one load, not two.
+        /// A second load would also fail for <see cref="AnimationSource.Stream"/>, whose stream is closed after the first read.
+        /// </remarks>
         public static void MapAnimation(AnimationViewHandler handler, AnimationView view)
         {
-            handler.PlatformView?.TrySetAnimation(view);
+            if (handler.PlatformView is null || view.IsUpdatingAnimation || handler._loadedAnimationVersion == view.AnimationVersion)
+                return;
+
+            handler._loadedAnimationVersion = view.AnimationVersion;
+            handler.PlatformView.TrySetAnimation(view);
             if (view.AutoPlay || view.IsAnimating)
                 handler.PlatformView?.PlayAnimation();
         }

@@ -11,10 +11,10 @@ namespace Lottie.Maui
         //    typeof(ImageSource), typeof(AnimationView), default(ImageSource));
 
         public static readonly BindableProperty AnimationProperty = BindableProperty.Create(nameof(Animation),
-            typeof(object), typeof(AnimationView), default(object));
+            typeof(object), typeof(AnimationView), default(object), propertyChanged: OnAnimationInputChanged);
 
         public static readonly BindableProperty AnimationSourceProperty = BindableProperty.Create(nameof(AnimationSource),
-            typeof(AnimationSource), typeof(AnimationView), AnimationSource.AssetOrBundle);
+            typeof(AnimationSource), typeof(AnimationView), AnimationSource.AssetOrBundle, propertyChanged: OnAnimationInputChanged);
 
         public static readonly BindableProperty CacheCompositionProperty = BindableProperty.Create(nameof(CacheComposition),
             typeof(bool), typeof(AnimationView), true);
@@ -50,7 +50,7 @@ namespace Lottie.Maui
             typeof(bool), typeof(AnimationView), false);
 
         public static readonly BindableProperty ImageAssetsFolderProperty = BindableProperty.Create(nameof(ImageAssetsFolder),
-            typeof(string), typeof(AnimationView), default(string));
+            typeof(string), typeof(AnimationView), default(string), propertyChanged: OnAnimationInputChanged);
 
         //public static new readonly BindableProperty ScaleProperty = BindableProperty.Create(nameof(Scale),
         //    typeof(float), typeof(AnimationView), 1.0f);
@@ -73,6 +73,22 @@ namespace Lottie.Maui
 
         public static readonly BindableProperty EnableMergePathsForKitKatAndAboveProperty = BindableProperty.Create(nameof(EnableMergePathsForKitKatAndAbove),
             typeof(bool), typeof(AnimationView), false);
+
+        /// <summary>
+        /// Changes each time <see cref="Animation"/>, <see cref="AnimationSource"/> or <see cref="ImageAssetsFolder"/> changes,
+        /// or a SetAnimationFromXxx method is called. Handlers load the animation once per version: MAUI applies every
+        /// mapper key when a handler connects, and several keys lead to the same load.
+        /// </summary>
+        internal int AnimationVersion { get; private set; }
+
+        /// <summary>
+        /// True while a SetAnimationFromXxx method sets <see cref="AnimationSource"/> and <see cref="Animation"/>
+        /// together; handlers wait for both values instead of loading the old animation with the new source type.
+        /// </summary>
+        internal bool IsUpdatingAnimation { get; private set; }
+
+        private static void OnAnimationInputChanged(BindableObject bindable, object oldValue, object newValue) =>
+            ((AnimationView)bindable).AnimationVersion++;
 
         /// <summary>
         /// Returns the duration of an animation (Frames / FrameRate * 1000)
@@ -431,37 +447,46 @@ namespace Lottie.Maui
             ReverseAnimationSpeedCommand.ExecuteCommandIfPossible();
         }
 
-        public void SetAnimationFromAssetOrBundle(string path)
-        {
-            AnimationSource = AnimationSource.AssetOrBundle;
-            Animation = path;
-        }
+        /// <summary>Loads an animation from the Android assets or the iOS app bundle.</summary>
+        public void SetAnimationFromAssetOrBundle(string path) => SetAnimation(AnimationSource.AssetOrBundle, path);
 
+        /// <summary>Loads an animation embedded as a resource in <paramref name="assembly"/> (the app assembly by default).</summary>
         public void SetAnimationFromEmbeddedResource(string resourceName, Assembly? assembly = null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(resourceName);
-            AnimationSource = AnimationSource.EmbeddedResource;
-
             assembly ??= Microsoft.Maui.Controls.Application.Current?.GetType().Assembly ?? GetType().Assembly;
-            Animation = $"resource://{resourceName}?assembly={Uri.EscapeDataString(assembly.FullName ?? assembly.GetName().Name ?? string.Empty)}";
+            SetAnimation(
+                AnimationSource.EmbeddedResource,
+                $"resource://{resourceName}?assembly={Uri.EscapeDataString(assembly.FullName ?? assembly.GetName().Name ?? string.Empty)}");
         }
 
-        public void SetAnimationFromJson(string json)
-        {
-            AnimationSource = AnimationSource.Json;
-            Animation = json;
-        }
+        /// <summary>Loads an animation from a JSON string.</summary>
+        public void SetAnimationFromJson(string json) => SetAnimation(AnimationSource.Json, json);
 
-        public void SetAnimationFromUrl(string url)
-        {
-            AnimationSource = AnimationSource.Url;
-            Animation = url;
-        }
+        /// <summary>Loads an animation from a URL (remote, or a local file path).</summary>
+        public void SetAnimationFromUrl(string url) => SetAnimation(AnimationSource.Url, url);
 
-        public void SetAnimationFromStream(Stream stream)
+        /// <summary>Loads an animation from a stream of JSON. The view reads the stream once and closes it.</summary>
+        public void SetAnimationFromStream(Stream stream) => SetAnimation(AnimationSource.Stream, stream);
+
+        // Sets the source type and the value together, then asks the handler for one load. Setting them one after
+        // the other used to reload the previous value with the new source type first, which raised OnFailure.
+        // The load runs even when both values are unchanged, so calling a SetAnimationFromXxx method again reloads.
+        private void SetAnimation(AnimationSource source, object? animation)
         {
-            AnimationSource = AnimationSource.Stream;
-            Animation = stream;
+            IsUpdatingAnimation = true;
+            try
+            {
+                AnimationSource = source;
+                Animation = animation;
+            }
+            finally
+            {
+                IsUpdatingAnimation = false;
+            }
+
+            AnimationVersion++;
+            Handler?.UpdateValue(nameof(Animation));
         }
 
         // Resolves an EmbeddedResource animation: "name.json" (looked up in the app assembly) or

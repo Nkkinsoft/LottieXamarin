@@ -14,6 +14,7 @@ namespace Lottie.Maui.Platforms.Ios
         private UITapGestureRecognizer? _tapRecognizer;
         private CancellationTokenSource? _loadCancellation;
         private int _completedRepeatCount;
+        private int _loadedAnimationVersion = -1;
 
         /// <summary>The property mapper; MAUI applies every entry when the handler connects, then on each change.</summary>
         public static readonly PropertyMapper<AnimationView, AnimationViewHandler> PropertyMapper = new(ViewHandler.ViewMapper)
@@ -92,11 +93,25 @@ namespace Lottie.Maui.Platforms.Ios
                 _tapRecognizer.Dispose();
                 _tapRecognizer = null;
             }
+            _loadedAnimationVersion = -1; // a reconnected handler gets a new platform view to load into
             base.DisconnectHandler(platformView);
         }
 
         /// <summary>Loads the animation (remote URLs asynchronously) and starts it when <see cref="AnimationView.AutoPlay"/> is set.</summary>
-        public static void MapAnimation(AnimationViewHandler handler, AnimationView view) => handler.LoadAnimation(view);
+        /// <remarks>
+        /// The <see cref="AnimationView.Animation"/>, <see cref="AnimationView.AnimationSource"/> and
+        /// <see cref="AnimationView.ImageAssetsFolder"/> keys all map here, and MAUI applies every key when the handler
+        /// connects: the view's AnimationVersion makes that one load, not three. A second load would also fail for
+        /// <see cref="AnimationSource.Stream"/>, whose stream is closed after the first read.
+        /// </remarks>
+        public static void MapAnimation(AnimationViewHandler handler, AnimationView view)
+        {
+            if (handler.PlatformView is null || view.IsUpdatingAnimation || handler._loadedAnimationVersion == view.AnimationVersion)
+                return;
+
+            handler._loadedAnimationVersion = view.AnimationVersion;
+            handler.LoadAnimation(view);
+        }
 
         /// <summary>Starts a loaded animation when <see cref="AnimationView.AutoPlay"/> turns on.</summary>
         public static void MapAutoPlay(AnimationViewHandler handler, AnimationView view)
