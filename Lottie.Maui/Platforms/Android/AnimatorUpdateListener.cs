@@ -17,10 +17,11 @@ namespace Lottie.Maui.Platforms.Android
 
         public void OnAnimationUpdate(ValueAnimator animation)
         {
-            if (animation == null)
-                throw new ArgumentNullException(nameof(animation));
+            // Called from Java on every frame: an exception thrown here would crash the app, so ignore bad input.
+            if (OnAnimationUpdateImpl is not { } onUpdate || animation?.AnimatedValue is not { } value)
+                return;
 
-            if (animation.AnimatedValue is { } value) OnAnimationUpdateImpl?.Invoke((float)value);
+            onUpdate((float)value); // LottieValueAnimator reports a java.lang.Float progress
         }
     }
 }
