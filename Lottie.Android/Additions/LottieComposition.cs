@@ -125,13 +125,17 @@ public partial class LottieComposition
 
         // Listens to one LottieTask and removes its listeners once the load ends or is cancelled, so a task kept in
         // LottieCompositionFactory's cache does not hold on to them. Nothing here throws back into Java.
+        // The two listeners are Java peers. They are removed from the task when the load ends and then left to the
+        // GC bridge: disposing one from inside its own Java callback is not safe.
         private sealed class PendingLoad
         {
             private readonly object _gate = new();
             private readonly LottieTask _task;
             private readonly Action<LottieComposition?, Exception?> _onDone;
+#pragma warning disable IDISP006 // Implement IDisposable: see the comment on the class.
             private readonly ResultListener _successListener;
             private readonly ResultListener _failureListener;
+#pragma warning restore IDISP006
             private bool _attached;
             private bool _finished;
 
@@ -191,10 +195,11 @@ public partial class LottieComposition
                     _task.RemoveFailureListener(_failureListener);
                 }
 #pragma warning disable CA1031 // Best effort, called from Java callbacks and cancellation: must not throw.
-                catch (Exception)
+                catch (Exception ex)
 #pragma warning restore CA1031
                 {
                     // A listener left on a finished task is never called again.
+                    System.Diagnostics.Debug.WriteLine($"Lottie: could not remove a load listener: {ex.Message}");
                 }
             }
 
@@ -219,8 +224,8 @@ public partial class LottieComposition
                 {
                     if (error is null)
                         return new InvalidOperationException("Lottie failed to load the animation.");
-                    return GetObject<Java.Lang.Throwable>(error.Handle, JniHandleOwnership.DoNotTransfer)
-                        ?? new InvalidOperationException(error.ToString());
+                    Exception? throwable = GetObject<Java.Lang.Throwable>(error.Handle, JniHandleOwnership.DoNotTransfer);
+                    return throwable ?? new InvalidOperationException(error.ToString());
                 }
             }
         }
