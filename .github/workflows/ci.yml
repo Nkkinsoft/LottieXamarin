@@ -28,7 +28,9 @@ jobs:
         run: dotnet build Samples/Maui/Lottie.Sample/Lottie.Sample.csproj -c Release -f net11.0-android --nologo
 
   apple:
-    runs-on: macos-15
+    # .NET 11 for iOS needs Xcode 27.2; macos-15 ships Xcode 16.4.
+    # The xcode-27 image is Apple silicon only; the x64 simulator target still builds there.
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-dotnet@v5
