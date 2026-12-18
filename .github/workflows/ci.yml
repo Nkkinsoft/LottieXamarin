@@ -24,6 +24,8 @@ jobs:
         run: dotnet workload install android maui
       - name: Build Android binding
         run: dotnet build Lottie.Android/Lottie.Android.csproj -c Release --nologo
+      - name: Build Android sample (native)
+        run: dotnet build Samples/Native/Example.Droid/Example.Droid.csproj -c Release -f net11.0-android --nologo
       - name: Build MAUI Android sample
         run: dotnet build Samples/Maui/Lottie.Sample/Lottie.Sample.csproj -c Release -f net11.0-android --nologo
 

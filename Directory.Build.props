@@ -27,7 +27,7 @@
     <!-- C# 15 with the .NET 11 SDK (global.json). Do not set EnablePreviewFeatures in these
          libraries: it stamps [RequiresPreviewFeatures] on the assembly and every app that
          references the package then fails to compile with CA2252. -->
-    <LangVersion>latest</LangVersion>
+    <LangVersion>15</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <NoWarn>$(NoWarn);1591;CS0108;CS0109;CS0114;CS0618;CS8618;CS8765</NoWarn>

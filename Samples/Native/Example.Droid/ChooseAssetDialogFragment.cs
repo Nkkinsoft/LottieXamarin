@@ -4,7 +4,7 @@ using Android.Content;
 using Android.Views;
 using AndroidX.Fragment.App;
 using AndroidX.RecyclerView.Widget;
-//using DialogFragment = Android.Support.V4.App.DialogFragment;
+using DialogFragment = AndroidX.Fragment.App.DialogFragment;
 
 namespace LottieSamples.Droid
 {

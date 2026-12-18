@@ -20,7 +20,17 @@ namespace Lottie.Maui.Platforms.Android
                     break;
                 case AnimationSource.Url:
                     if (animationView.Animation is string stringAnimation)
-                        lottieAnimationView.SetAnimationFromUrl(stringAnimation);
+                    {
+                        if (Uri.TryCreate(stringAnimation, UriKind.Absolute, out var uri) && uri.IsFile)
+                        {
+                            using var fileStream = File.OpenRead(uri.LocalPath);
+                            lottieAnimationView.SetAnimation(fileStream, stringAnimation);
+                        }
+                        else
+                        {
+                            lottieAnimationView.SetAnimationFromUrl(stringAnimation);
+                        }
+                    }
                     break;
                 case AnimationSource.Json:
                     if (animationView.Animation is string jsonAnimation)

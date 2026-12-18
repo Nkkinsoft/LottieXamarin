@@ -15,7 +15,9 @@ using Com.Airbnb.Lottie;
 using Google.Android.Material.Snackbar;
 using Square.OkHttp3;
 using Toolbar = AndroidX.AppCompat.Widget.Toolbar;
-//using DialogFragment = Android.Support.V4.App.DialogFragment;
+using AlertDialog = AndroidX.AppCompat.App.AlertDialog;
+using DialogFragment = AndroidX.Fragment.App.DialogFragment;
+using Fragment = AndroidX.Fragment.App.Fragment;
 using Uri = Android.Net.Uri;
 
 namespace LottieSamples.Droid
@@ -103,8 +105,10 @@ namespace LottieSamples.Droid
 
             this.scaleSeekBar.ProgressChanged += (sender, e) =>
             {
-                this.animationView.Scale = e.Progress / ScaleSliderFactor;
-                this.scaleTextView.Text = string.Format("{0:0.00}", this.animationView.Scale);
+                float scale = e.Progress / ScaleSliderFactor;
+                this.animationView.ScaleX = scale;
+                this.animationView.ScaleY = scale;
+                this.scaleTextView.Text = string.Format("{0:0.00}", scale);
             };
 
             return view;
@@ -128,19 +132,19 @@ namespace LottieSamples.Droid
                 item.SetChecked(!item.IsChecked);
             }
 
-            switch (item.ItemId)
+            if (item.ItemId == Resource.Id.hardware_acceleration)
             {
-                case Resource.Id.hardware_acceleration:
-                    this.animationView.SetRenderMode(item.IsChecked ? RenderMode.Hardware : RenderMode.Software);
-                    return true;
-
-                case Resource.Id.merge_paths:
-                    this.animationView.EnableMergePathsForKitKatAndAbove(item.IsChecked);
-                    return true;
-
-                default:
-                    return base.OnOptionsItemSelected(item);
+                this.animationView.RenderMode = item.IsChecked ? RenderMode.Hardware : RenderMode.Software;
+                return true;
             }
+
+            if (item.ItemId == Resource.Id.merge_paths)
+            {
+                this.animationView.EnableMergePathsForKitKatAndAbove(item.IsChecked);
+                return true;
+            }
+
+            return base.OnOptionsItemSelected(item);
         }
 
         public override void OnActivityResult(int requestCode, int resultCode, Intent data)
@@ -432,8 +436,8 @@ namespace LottieSamples.Droid
             seekBar.Progress = 0;
             animationView.Composition = composition;
             animationNameView.Text = name;
-            this.scaleTextView.Text = string.Format("{0:0.00}", animationView.Scale);
-            this.scaleSeekBar.Progress = (int)(animationView.Scale * ScaleSliderFactor);
+            this.scaleTextView.Text = string.Format("{0:0.00}", animationView.ScaleX);
+            this.scaleSeekBar.Progress = (int)(animationView.ScaleX * ScaleSliderFactor);
         }
 
         private void PostUpdatePlayButtonText()

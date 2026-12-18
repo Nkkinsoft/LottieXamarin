@@ -17,6 +17,8 @@ namespace Lottie.Maui.Platforms.Android
         /// <summary>The property mapper; MAUI applies every entry when the handler connects, then on each change.</summary>
         public static readonly PropertyMapper<AnimationView, AnimationViewHandler> PropertyMapper = new(ViewHandler.ViewMapper)
         {
+            [nameof(AnimationView.CacheComposition)] = MapCacheComposition,
+            [nameof(AnimationView.ImageAssetsFolder)] = MapImageAssetsFolder,
             [nameof(AnimationView.Animation)] = MapAnimation,
             [nameof(AnimationView.AnimationSource)] = MapAnimation,
             [nameof(AnimationView.AutoPlay)] = MapAutoPlay,
@@ -24,12 +26,10 @@ namespace Lottie.Maui.Platforms.Android
             [nameof(AnimationView.RepeatCount)] = MapRepeat,
             [nameof(AnimationView.Speed)] = MapSpeed,
             [nameof(AnimationView.Progress)] = MapProgress,
-            [nameof(AnimationView.CacheComposition)] = MapCacheComposition,
             [nameof(AnimationView.MinFrame)] = MapMinFrame,
             [nameof(AnimationView.MaxFrame)] = MapMaxFrame,
             [nameof(AnimationView.MinProgress)] = MapMinProgress,
             [nameof(AnimationView.MaxProgress)] = MapMaxProgress,
-            [nameof(AnimationView.ImageAssetsFolder)] = MapImageAssetsFolder,
             [nameof(AnimationView.EnableMergePathsForKitKatAndAbove)] = MapEnableMergePaths,
             [nameof(AnimationView.Frame)] = MapFrame,
             [nameof(AnimationView.Command)] = MapClickable,
@@ -209,8 +209,8 @@ namespace Lottie.Maui.Platforms.Android
         /// <summary>Applies <see cref="AnimationView.ImageAssetsFolder"/>.</summary>
         public static void MapImageAssetsFolder(AnimationViewHandler handler, AnimationView view)
         {
-            if (handler.PlatformView is { } platformView && !string.IsNullOrEmpty(view.ImageAssetsFolder))
-                platformView.ImageAssetsFolder = view.ImageAssetsFolder;
+            if (handler.PlatformView is { } platformView)
+                platformView.ImageAssetsFolder = string.IsNullOrEmpty(view.ImageAssetsFolder) ? null : view.ImageAssetsFolder;
         }
 
         /// <summary>Applies <see cref="AnimationView.EnableMergePathsForKitKatAndAbove"/>.</summary>

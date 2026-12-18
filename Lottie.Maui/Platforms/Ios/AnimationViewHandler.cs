@@ -207,7 +207,11 @@ namespace Lottie.Maui.Platforms.Ios
             }
             catch (Exception ex)
             {
-                MainThread.BeginInvokeOnMainThread(() => view.InvokeFailure(ex));
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    if (!cancellationToken.IsCancellationRequested && ReferenceEquals(VirtualView, view))
+                        view.InvokeFailure(ex);
+                });
             }
         }
 
@@ -261,6 +265,9 @@ namespace Lottie.Maui.Platforms.Ios
             view.StopCommand = new Command(() =>
             {
                 platformView.Stop();
+                platformView.AnimationProgress = 0;
+                platformView.AnimationSpeed = view.Speed;
+                _completedRepeatCount = 0;
                 view.IsAnimating = false;
                 view.InvokeStopAnimation();
             });
@@ -269,16 +276,20 @@ namespace Lottie.Maui.Platforms.Ios
             {
                 if (parameter is ValueTuple<int, int> frames)
                 {
+                    _completedRepeatCount = 0;
                     platformView.PlayFromFrame(NSNumber.FromInt32(frames.Item1), NSNumber.FromInt32(frames.Item2), _completionBlock);
                     view.IsAnimating = true;
+                    view.InvokePlayAnimation();
                 }
             });
             view.PlayMinAndMaxProgressCommand = new Command(parameter =>
             {
                 if (parameter is ValueTuple<float, float> progress)
                 {
+                    _completedRepeatCount = 0;
                     platformView.PlayFromProgress(progress.Item1, progress.Item2, _completionBlock);
                     view.IsAnimating = true;
+                    view.InvokePlayAnimation();
                 }
             });
             view.ReverseAnimationSpeedCommand = new Command(() => platformView.AnimationSpeed = -platformView.AnimationSpeed);
@@ -294,7 +305,9 @@ namespace Lottie.Maui.Platforms.Ios
                 return;
             }
 
-            bool repeat = view.RepeatMode is RepeatMode.Restart or RepeatMode.Reverse && _completedRepeatCount < view.RepeatCount;
+            bool infinite = view.RepeatMode == RepeatMode.Infinite || view.RepeatCount < 0;
+            bool repeat = (view.RepeatMode is RepeatMode.Restart or RepeatMode.Reverse or RepeatMode.Infinite)
+                && (infinite || _completedRepeatCount < view.RepeatCount);
             if (repeat)
             {
                 _completedRepeatCount++;
@@ -305,6 +318,7 @@ namespace Lottie.Maui.Platforms.Ios
                 return;
             }
 
+            platformView.AnimationSpeed = view.Speed;
             view.IsAnimating = false;
             view.InvokeFinishedAnimation();
         }
