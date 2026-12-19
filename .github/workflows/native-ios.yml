@@ -20,7 +20,7 @@ jobs:
       - name: Build Lottie.xcframework
         run: |
           mkdir -p out
-          Lottie.iOS/native/build-lottie-ios.sh out
+          bash Lottie.iOS/native/build-lottie-ios.sh out
           cd out && zip -qry Lottie.xcframework.zip Lottie.xcframework
       - uses: actions/upload-artifact@v6
         with:
