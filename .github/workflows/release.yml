@@ -50,4 +50,12 @@ jobs:
           }
           $PSNativeCommandUseErrorActionPreference = $true
           $ErrorActionPreference = 'Stop'
-          dotnet nuget push "artifacts/nuget/*.nupkg" --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate
+          # Push each package by its full path: on Windows, dotnet nuget push does not expand
+          # "artifacts/nuget/*.nupkg" and fails with "File does not exist". Each push also sends the
+          # matching .snupkg from the same folder.
+          $packages = Get-ChildItem -Path artifacts/nuget -Filter *.nupkg
+          if (-not $packages) { throw "No .nupkg files in artifacts/nuget." }
+          foreach ($package in $packages) {
+            Write-Host "Pushing $($package.Name)"
+            dotnet nuget push $package.FullName --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate
+          }
