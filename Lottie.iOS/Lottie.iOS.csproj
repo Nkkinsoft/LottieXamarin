@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0-ios</TargetFramework>
+    <TargetFrameworks>net10.0-ios;net11.0-ios</TargetFrameworks>
     <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
     <IsBindingProject>true</IsBindingProject>
     <AssemblyName>Lottie.iOS</AssemblyName>
@@ -8,9 +8,9 @@
     <PackageId>Com.Nkkinsoft.iOS.Lottie</PackageId>
     <!-- Versioned after the bundled native library: lottie-ios 2.5.x, the last Objective-C release (LOT* API). -->
     <Version>3.0.0</Version>
-    <Description>Lottie bindings for .NET 11 on iOS (community fork). Binds the Objective-C lottie-ios 2.5.x API for iOS 15 and later.</Description>
-    <PackageTags>lottie;animation;ios;dotnet-ios;airbnb;after-effects;bodymovin;dotnet11</PackageTags>
-    <PackageReleaseNotes>3.0.0: .NET 11-only iOS binding with deterministic packaging, symbols and repository metadata. Legacy Xamarin, macOS and tvOS targets were removed.</PackageReleaseNotes>
+    <Description>Lottie bindings for .NET 10 and .NET 11 on iOS (community fork). Binds the Objective-C lottie-ios 2.5.x API for iOS 15 and later.</Description>
+    <PackageTags>lottie;animation;ios;dotnet-ios;airbnb;after-effects;bodymovin;dotnet10;dotnet11</PackageTags>
+    <PackageReleaseNotes>3.0.0: .NET 10 (LTS) and .NET 11 iOS binding with deterministic packaging, symbols and repository metadata. Legacy Xamarin, macOS and tvOS targets were removed.</PackageReleaseNotes>
     <EnableDefaultItems>false</EnableDefaultItems>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Generated binding code is not annotated for nullability. -->

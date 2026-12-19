@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net11.0-android;net11.0-ios</TargetFrameworks>
+    <TargetFrameworks>net10.0-android;net10.0-ios;net11.0-android;net11.0-ios</TargetFrameworks>
     <UseMaui>true</UseMaui>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
@@ -8,12 +8,12 @@
     <RootNamespace>Lottie.Maui</RootNamespace>
     <PackageId>Com.Nkkinsoft.Maui.Lottie</PackageId>
     <Version>2.0.0</Version>
-    <Description>Lottie for .NET MAUI 11 (community fork): a handler-based AnimationView for Android and iOS. Register it with builder.UseLottie().</Description>
-    <PackageTags>lottie;animation;maui;dotnet-maui;android;ios;airbnb;after-effects;bodymovin;dotnet11</PackageTags>
+    <Description>Lottie for .NET MAUI 10 and 11 (community fork): a handler-based AnimationView for Android and iOS. Register it with builder.UseLottie().</Description>
+    <PackageTags>lottie;animation;maui;dotnet-maui;android;ios;airbnb;after-effects;bodymovin;dotnet10;dotnet11</PackageTags>
     <!-- Handlers create and release their native listeners in ConnectHandler/DisconnectHandler,
          a lifetime IDisposableAnalyzers cannot follow. -->
     <NoWarn>$(NoWarn);IDISP001;IDISP003;IDISP004;IDISP006;IDISP007</NoWarn>
-    <PackageReleaseNotes>2.0.0: .NET 11-only handler architecture, aligned AndroidX dependencies and explicit lifecycle cleanup. Xamarin.Forms and compatibility renderers were removed.</PackageReleaseNotes>
+    <PackageReleaseNotes>2.0.0: handler architecture for .NET MAUI 10 (LTS) and 11, aligned AndroidX dependencies and explicit lifecycle cleanup. Xamarin.Forms and compatibility renderers were removed.</PackageReleaseNotes>
   </PropertyGroup>
 
   <!-- Explicit MAUI references (the current service releases) so the package does not depend on

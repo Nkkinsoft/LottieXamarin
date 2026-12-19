@@ -1,14 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0-android</TargetFramework>
+    <TargetFrameworks>net10.0-android;net11.0-android</TargetFrameworks>
     <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
     <AssemblyName>Lottie.Android</AssemblyName>
     <RootNamespace>Com.Airbnb.Lottie</RootNamespace>
     <PackageId>Com.Nkkinsoft.Android.Lottie</PackageId>
     <Version>7.0.0</Version>
-    <Description>Lottie bindings for .NET 11 on Android (community fork). Binds lottie-android 6.7.1 for Android API 24 and later.</Description>
-    <PackageTags>lottie;animation;android;dotnet-android;airbnb;after-effects;bodymovin;dotnet11</PackageTags>
-    <PackageReleaseNotes>7.0.0: .NET 11-only SDK release, aligned AndroidX dependencies, deterministic packaging, symbols and repository metadata. Xamarin targets were removed.</PackageReleaseNotes>
+    <Description>Lottie bindings for .NET 10 and .NET 11 on Android (community fork). Binds lottie-android 6.7.1 for Android API 24 and later.</Description>
+    <PackageTags>lottie;animation;android;dotnet-android;airbnb;after-effects;bodymovin;dotnet10;dotnet11</PackageTags>
+    <PackageReleaseNotes>7.0.0: .NET 10 (LTS) and .NET 11 targets, aligned AndroidX dependencies, deterministic packaging, symbols and repository metadata. Xamarin targets were removed.</PackageReleaseNotes>
     <EnableDefaultItems>false</EnableDefaultItems>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
 
@@ -21,7 +21,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageValidationBaselineFrameworkToIgnore Include="net10.0-android36.0" />
     <PackageReference Include="Square.OkIO" />
     <PackageReference Include="Xamarin.AndroidX.AppCompat" />
     <LibraryProjectZip Include="Jars\lottie-6.7.1.aar" />

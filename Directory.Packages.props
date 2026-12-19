@@ -20,6 +20,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageVersion Include="Microsoft.Maui.Controls" Version="11.0.20" />
+    <!-- One MAUI line per .NET version: MAUI 10 for the net10.0 (LTS) targets, MAUI 11 for net11.0. -->
+    <PackageVersion Include="Microsoft.Maui.Controls" Version="10.0.130" Condition="$(TargetFramework.StartsWith('net10.0'))" />
+    <PackageVersion Include="Microsoft.Maui.Controls" Version="11.0.20" Condition="!$(TargetFramework.StartsWith('net10.0'))" />
   </ItemGroup>
 </Project>

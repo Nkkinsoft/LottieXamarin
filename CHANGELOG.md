@@ -4,6 +4,7 @@
 
 ### Lottie.Android 7.0.0
 
+- Targets `net10.0-android` (.NET 10 LTS) and `net11.0-android`. Apps on .NET 10 can update without moving to .NET 11, and package validation checks both targets against 6.7.5.
 - **No longer requires preview features.** `EnablePreviewFeatures` on the `net11.0-android` target stamped `[RequiresPreviewFeatures]` on the assembly, so apps failed to compile with CA2252 unless they opted into preview features too.
 - Okio 3.18.2; app-only settings (`AndroidUseAapt2`, `AndroidDexTool`, `AndroidLinkTool`, tiered compilation) removed from the library, where they had no effect.
 - `FromAssetFileNameAsync`, `FromInputStreamAsync` and `FromJsonStringAsync` now fail with lottie's error when the asset is missing or the JSON is invalid; before, the `Task` never completed. They use `LottieCompositionFactory` instead of the deprecated `LottieComposition.Factory`, release their listeners when the load ends or is cancelled, and return `Task<LottieComposition>` (no longer nullable).
@@ -11,14 +12,14 @@
 
 ### Lottie.iOS 3.0.0
 
-- iOS only (`net11.0-ios`, iOS 15+). The Mac Catalyst target, which failed because it bound the macOS API, is removed, as are the macOS and tvOS libraries.
+- iOS only (`net10.0-ios` and `net11.0-ios`, iOS 15+). The Mac Catalyst target, which failed because it bound the macOS API, is removed, as are the macOS and tvOS libraries.
 - Versioned after the bundled native library, lottie-ios 2.5.x (the descriptions used to claim lottie-ios 4.5.x).
 - The native library is linked once through `NativeReference` (the duplicate `[LinkWith]` attribute files are no longer compiled), and `PlayAsync`, `PlayToProgressAsync`, `PlayFromProgressAsync`, `PlayToFrameAsync` and `PlayFromFrameAsync` work again (they were commented out).
 
 ### Lottie.Maui 2.0.0
 
 - `builder.UseLottie()` registers the handler; before, apps had to find and register the platform handler type themselves.
-- Targets .NET MAUI 11.0.20 on Android and iOS, with centrally managed package versions.
+- Targets .NET MAUI 10.0.130 (`net10.0`, LTS) and .NET MAUI 11.0.20 (`net11.0`) on Android and iOS, with centrally managed package versions.
 - Android: `RepeatMode.Infinite` now loops (it set the repeat *mode* to the infinite *count*); `IsAnimating` and `Duration` update; load failures pass the real Java exception; listeners are released on disconnect; the per-frame update callback can no longer crash the app.
 - iOS: `Clicked` and `Command` fire on tap; remote URLs are downloaded asynchronously (they were treated as bundle names); invalid JSON raises `OnFailure`; `IsAnimating` and `Duration` update; finite repeat counts and `Reverse` work; `ImageAssetsFolder` resolves relative to the app bundle.
 - Embedded resources are found by full manifest name or by file name, without reflection on `Assembly.GetCallingAssembly`.

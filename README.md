@@ -1,14 +1,14 @@
 # LottieXamarin
 
-.NET 11 bindings and a .NET MAUI handler for [Lottie](https://airbnb.design/lottie/) animations on Android and iOS. This is a community fork, not an official Airbnb release. Xamarin.Forms and the unsupported macOS, Mac Catalyst, tvOS, Windows and Tizen implementations have been removed.
+.NET 10 (LTS) and .NET 11 bindings and a .NET MAUI handler for [Lottie](https://airbnb.design/lottie/) animations on Android and iOS. This is a community fork, not an official Airbnb release. Xamarin.Forms and the unsupported macOS, Mac Catalyst, tvOS, Windows and Tizen implementations have been removed.
 
 ## Packages
 
 | Project | Package | Version | Targets | Native library |
 | --- | --- | --- | --- | --- |
-| `Lottie.Android` | `Com.Nkkinsoft.Android.Lottie` | 7.0.0 | `net11.0-android` (API 24+) | lottie-android 6.7.1 |
-| `Lottie.iOS` | `Com.Nkkinsoft.iOS.Lottie` | 3.0.0 | `net11.0-ios` (iOS 15+) | lottie-ios 2.5.x (Objective-C `LOT*` API) |
-| `Lottie.Maui` | `Com.Nkkinsoft.Maui.Lottie` | 2.0.0 | .NET MAUI 11 on Android and iOS | uses the two bindings |
+| `Lottie.Android` | `Com.Nkkinsoft.Android.Lottie` | 7.0.0 | `net10.0-android`, `net11.0-android` (API 24+) | lottie-android 6.7.1 |
+| `Lottie.iOS` | `Com.Nkkinsoft.iOS.Lottie` | 3.0.0 | `net10.0-ios`, `net11.0-ios` (iOS 15+) | lottie-ios 2.5.x (Objective-C `LOT*` API) |
+| `Lottie.Maui` | `Com.Nkkinsoft.Maui.Lottie` | 2.0.0 | .NET MAUI 10 and 11 on Android and iOS | uses the two bindings |
 
 None of the packages require preview features.
 

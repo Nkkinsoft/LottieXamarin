@@ -21,7 +21,7 @@ LottieXamarin is now organized as a .NET 11 SDK with three packages: Android 7.0
 ## Architecture and dependencies
 
 - Stable SDK 11.0.101 is installed; `global.json` requests 11.0.100 with feature-band roll-forward.
-- Target frameworks are `net11.0-android` and `net11.0-ios`; minimums are Android API 24 and iOS 15.
+- Target frameworks are `net10.0-android`, `net10.0-ios`, `net11.0-android` and `net11.0-ios`; minimums are Android API 24 and iOS 15.
 - Central package management aligns MAUI 11.0.20, AppCompat 1.8.0, Fragment Ktx 1.9.1, AndroidX lifecycle 2.11.0.1, Collection Ktx 1.6.0.1, OkIO 3.18.2 and analyzers.
 - The AndroidX alignment removed the duplicate `FragmentKt` D8 failure and all NU1608 version-range warnings.
 - MAUI uses handlers with deterministic listener subscription/removal, Java peer disposal, command detachment, cancellable iOS URL loading and UI-thread composition application.
@@ -49,10 +49,10 @@ LottieXamarin is now organized as a .NET 11 SDK with three packages: Android 7.0
 
 ## Breaking changes
 
-- .NET 10 and Xamarin targets are removed.
+- Xamarin targets are removed. The .NET 10 (LTS) targets were removed and then restored, so apps on .NET 10 can update.
 - Unsupported platform implementations are removed.
 - Package majors are advanced to 7.0.0, 3.0.0 and 2.0.0.
-- Android package validation still compares the supported .NET 11 API with 6.7.4; only the intentionally retired `net10.0-android36.0` baseline group is ignored.
+- Android package validation compares both targets with 6.7.5, the latest published version.
 
 ## Remaining work
 
