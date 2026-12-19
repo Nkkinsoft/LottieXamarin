@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LottieProperty.TRANSFORM_SCALE is a static constant on the Java interface. Binding ScaleXY again
+     (dynamic properties) exposes it as a static interface member, which existing implementations
+     do not have to provide, so adding it does not break anyone. -->
+<Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>P:Com.Airbnb.Lottie.ILottieProperty.TransformScale</Target>
+    <Left>lib/net10.0-android36.0/Lottie.Android.dll</Left>
+    <Right>lib/net10.0-android36.0/Lottie.Android.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>P:Com.Airbnb.Lottie.ILottieProperty.TransformScale</Target>
+    <Left>lib/net11.0-android37.0/Lottie.Android.dll</Left>
+    <Right>lib/net11.0-android37.0/Lottie.Android.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+</Suppressions>

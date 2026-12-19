@@ -68,6 +68,9 @@ jobs:
       - name: Pack
         shell: pwsh
         run: |
+          # Fail the step when any dotnet command fails, not only the last one.
+          $PSNativeCommandUseErrorActionPreference = $true
+          $ErrorActionPreference = 'Stop'
           dotnet pack Lottie.Android/Lottie.Android.csproj -c Release -o artifacts/nuget --nologo
           dotnet pack Lottie.iOS/Lottie.iOS.csproj -c Release -o artifacts/nuget --nologo
           dotnet pack Lottie.Maui/Lottie.Maui.csproj -c Release -o artifacts/nuget --nologo
