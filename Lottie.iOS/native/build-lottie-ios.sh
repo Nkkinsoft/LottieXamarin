@@ -19,9 +19,11 @@ CLASSES="$WORK/src/lottie-ios/Classes"
 # Same file set as the 2.5.3 podspec for iOS: everything under Classes except the macOS shims.
 SOURCES=()
 while IFS= read -r f; do SOURCES+=("$f"); done < <(find "$CLASSES" -name '*.m' -not -path '*/MacCompatibility/*' | sort)
+# Headers: every folder under lottie-ios, MacCompatibility included (LOTPlatformCompat.h lives there
+# and maps the UIKit types on iOS).
 INCLUDES=()
-while IFS= read -r d; do INCLUDES+=("-I$d"); done < <(find "$CLASSES" -type d -not -path '*/MacCompatibility*' | sort)
-echo "${#SOURCES[@]} source files"
+while IFS= read -r d; do INCLUDES+=("-I$d"); done < <(find "$WORK/src/lottie-ios" -type d | sort)
+echo "${#SOURCES[@]} source files; LOTPlatformCompat.h: $(find "$WORK/src" -name LOTPlatformCompat.h | sed "s|$WORK/src/||")"
 
 build_slice() { # sdk target name
   local sdk="$1" target="$2" name="$3"
