@@ -1,4 +1,5 @@
-﻿using System.IO;
+using System.Diagnostics.CodeAnalysis;
+using System.IO;
 using System.Reflection;
 using System.Windows.Input;
 using Microsoft.Maui.Controls;
@@ -7,6 +8,9 @@ namespace Lottie.Maui
 {
     public class AnimationView : View
     {
+        /// <summary>The <see cref="RepeatCount"/> value that repeats the animation forever, on Android and iOS.</summary>
+        public const int RepeatForever = -1;
+
         //public static readonly BindableProperty ImageProperty = BindableProperty.Create(nameof(Image),
         //    typeof(ImageSource), typeof(AnimationView), default(ImageSource));
 
@@ -71,8 +75,17 @@ namespace Lottie.Maui
         public static readonly BindableProperty CommandProperty = BindableProperty.Create(nameof(Command),
             typeof(ICommand), typeof(AnimationView));
 
-        public static readonly BindableProperty EnableMergePathsForKitKatAndAboveProperty = BindableProperty.Create(nameof(EnableMergePathsForKitKatAndAbove),
+        public static readonly BindableProperty EnableMergePathsForKitKatAndAboveProperty = BindableProperty.Create("EnableMergePathsForKitKatAndAbove", // a string: nameof would name the obsolete property
             typeof(bool), typeof(AnimationView), false);
+
+        public static readonly BindableProperty EnableMergePathsProperty = BindableProperty.Create(nameof(EnableMergePaths),
+            typeof(bool), typeof(AnimationView), false);
+
+        public static readonly BindableProperty RenderModeProperty = BindableProperty.Create(nameof(RenderMode),
+            typeof(RenderMode), typeof(AnimationView), RenderMode.Automatic);
+
+        public static readonly BindableProperty AsyncUpdatesProperty = BindableProperty.Create(nameof(AsyncUpdates),
+            typeof(AsyncUpdates), typeof(AnimationView), AsyncUpdates.Automatic);
 
         /// <summary>
         /// Changes each time <see cref="Animation"/>, <see cref="AnimationSource"/> or <see cref="ImageAssetsFolder"/> changes,
@@ -87,8 +100,24 @@ namespace Lottie.Maui
         /// </summary>
         internal bool IsUpdatingAnimation { get; private set; }
 
-        private static void OnAnimationInputChanged(BindableObject bindable, object oldValue, object newValue) =>
-            ((AnimationView)bindable).AnimationVersion++;
+        /// <summary>The cache key passed with a stream by <see cref="SetAnimationFromStream(Stream, string?)"/>.</summary>
+        internal string? StreamCacheKey { get; private set; }
+
+        /// <summary>The assembly passed to <see cref="SetAnimationFromEmbeddedResource(string, Assembly?)"/>, kept as a reference
+        /// so the resource is found without loading the assembly by name (which trimming and Native AOT do not support well).</summary>
+        internal Assembly? ResourceAssembly { get; private set; }
+
+        private static void OnAnimationInputChanged(BindableObject bindable, object oldValue, object newValue)
+        {
+            var view = (AnimationView)bindable;
+            if (!view.IsUpdatingAnimation)
+            {
+                // Animation or AnimationSource set directly: the key and assembly of an earlier SetAnimationFromXxx call no longer apply.
+                view.StreamCacheKey = null;
+                view.ResourceAssembly = null;
+            }
+            view.AnimationVersion++;
+        }
 
         /// <summary>
         /// Returns the duration of an animation (Frames / FrameRate * 1000)
@@ -188,9 +217,8 @@ namespace Lottie.Maui
         }
 
         /// <summary>
-        /// Defines what this animation should do when it reaches the end.
-        /// This setting is applied only when the repeat count is either greater than 0 or INFINITE.
-        /// Defaults to RESTART.
+        /// What the animation does when it reaches the end and has repeats left: <see cref="RepeatMode.Restart"/> (the default)
+        /// or <see cref="RepeatMode.Reverse"/>. It applies only when <see cref="RepeatCount"/> is above 0 or <see cref="RepeatForever"/>.
         /// </summary>
         public RepeatMode RepeatMode
         {
@@ -199,9 +227,8 @@ namespace Lottie.Maui
         }
 
         /// <summary>
-        /// Sets how many times the animation should be repeated. If the repeat count is 0, the animation is never repeated.
-        /// If the repeat count is greater than 0 or INFINITE, the repeat mode will be taken into account.
-        /// The repeat count is 0 by default.
+        /// How many extra times the animation plays after the first time. 0 (the default) plays it once;
+        /// <see cref="RepeatForever"/> (-1, or any negative value) repeats it until it is stopped, on Android and iOS.
         /// </summary>
         public int RepeatCount
         {
@@ -273,10 +300,46 @@ namespace Lottie.Maui
         /// <summary>
         /// When true the Lottie animation will enable merge paths for devices with KitKat and above
         /// </summary>
+        [Obsolete("Use EnableMergePaths. lottie-android 6 replaced this setting with a feature flag.")]
         public bool EnableMergePathsForKitKatAndAbove
         {
             get { return (bool)GetValue(EnableMergePathsForKitKatAndAboveProperty); }
             set { SetValue(EnableMergePathsForKitKatAndAboveProperty, value); }
+        }
+
+        /// <summary>
+        /// Turns on merge paths (the After Effects "Merge Paths" shape operation), which Lottie leaves off by default
+        /// because they can be slow. Android only; lottie-ios 2.x does not support them.
+        /// </summary>
+        public bool EnableMergePaths
+        {
+            get { return (bool)GetValue(EnableMergePathsProperty); }
+            set { SetValue(EnableMergePathsProperty, value); }
+        }
+
+        /// <summary>True when either merge-path setting is on.</summary>
+#pragma warning disable CS0618 // reads the obsolete property on purpose, so existing XAML keeps working
+        internal bool MergePathsEnabled => EnableMergePaths || EnableMergePathsForKitKatAndAbove;
+#pragma warning restore CS0618
+
+        /// <summary>
+        /// How lottie-android draws the animation: <see cref="RenderMode.Automatic"/> (the default), <see cref="RenderMode.Hardware"/>
+        /// or <see cref="RenderMode.Software"/>. Android only.
+        /// </summary>
+        public RenderMode RenderMode
+        {
+            get { return (RenderMode)GetValue(RenderModeProperty); }
+            set { SetValue(RenderModeProperty, value); }
+        }
+
+        /// <summary>
+        /// Whether lottie-android prepares each frame on a background thread (<see cref="AsyncUpdates.Enabled"/>), which helps
+        /// complex animations stay smooth. Android only. With it on, dynamic property callbacks run on that background thread.
+        /// </summary>
+        public AsyncUpdates AsyncUpdates
+        {
+            get { return (AsyncUpdates)GetValue(AsyncUpdatesProperty); }
+            set { SetValue(AsyncUpdatesProperty, value); }
         }
 
         /// <summary>
@@ -327,10 +390,28 @@ namespace Lottie.Maui
         /// <summary>True when a tap on the view has something to do: a <see cref="Clicked"/> handler or a <see cref="Command"/>.</summary>
         internal bool HasClickHandlers => _clicked is not null || Command is not null;
 
+        private EventHandler<float>? _animationUpdate;
+
         /// <summary>
-        /// Called when the Lottie animation is playing with the current progress
+        /// Called on every frame while the animation plays, with the current progress (0 to 1). Android only.
+        /// The native per-frame listener is attached only while this event has a handler, so leave it unsubscribed when unused.
         /// </summary>
-        public event EventHandler<float>? OnAnimationUpdate;
+        public event EventHandler<float>? OnAnimationUpdate
+        {
+            add
+            {
+                _animationUpdate += value;
+                Handler?.UpdateValue(nameof(OnAnimationUpdate));
+            }
+            remove
+            {
+                _animationUpdate -= value;
+                Handler?.UpdateValue(nameof(OnAnimationUpdate));
+            }
+        }
+
+        /// <summary>True when <see cref="OnAnimationUpdate"/> has a handler.</summary>
+        internal bool HasAnimationUpdateHandlers => _animationUpdate is not null;
 
         /// <summary>
         /// Called when the Lottie animation is loaded with the Lottie Composition as parameter
@@ -374,7 +455,7 @@ namespace Lottie.Maui
 
         internal void InvokeAnimationUpdate(float progress)
         {
-            OnAnimationUpdate?.Invoke(this, progress);
+            _animationUpdate?.Invoke(this, progress);
         }
 
         internal void InvokeAnimationLoaded(object animation)
@@ -468,15 +549,24 @@ namespace Lottie.Maui
         /// <summary>Loads an animation from the Android assets or the iOS app bundle.</summary>
         public void SetAnimationFromAssetOrBundle(string path) => SetAnimation(AnimationSource.AssetOrBundle, path);
 
-        /// <summary>Loads an animation embedded as a resource in <paramref name="assembly"/> (the app assembly by default).</summary>
+        /// <summary>
+        /// Loads an animation embedded as a resource in <paramref name="assembly"/> (the app assembly by default).
+        /// <paramref name="resourceName"/> is the full manifest name or just its end, such as <c>LottieLogo1.json</c>.
+        /// The composition is cached under the assembly and resource name while <see cref="CacheComposition"/> is on.
+        /// </summary>
         public void SetAnimationFromEmbeddedResource(string resourceName, Assembly? assembly = null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(resourceName);
             assembly ??= Microsoft.Maui.Controls.Application.Current?.GetType().Assembly ?? GetType().Assembly;
             SetAnimation(
                 AnimationSource.EmbeddedResource,
-                $"resource://{resourceName}?assembly={Uri.EscapeDataString(assembly.FullName ?? assembly.GetName().Name ?? string.Empty)}");
+                $"resource://{resourceName}?assembly={Uri.EscapeDataString(assembly.GetName().Name ?? string.Empty)}",
+                resourceAssembly: assembly);
         }
+
+        /// <summary>Loads an animation embedded as a resource in the assembly that defines <typeparamref name="T"/>.</summary>
+        public void SetAnimationFromEmbeddedResource<T>(string resourceName) =>
+            SetAnimationFromEmbeddedResource(resourceName, typeof(T).Assembly);
 
         /// <summary>Loads an animation from a JSON string.</summary>
         public void SetAnimationFromJson(string json) => SetAnimation(AnimationSource.Json, json);
@@ -484,17 +574,44 @@ namespace Lottie.Maui
         /// <summary>Loads an animation from a URL (remote, or a local file path).</summary>
         public void SetAnimationFromUrl(string url) => SetAnimation(AnimationSource.Url, url);
 
-        /// <summary>Loads an animation from a stream of JSON. The view reads the stream once and closes it.</summary>
-        public void SetAnimationFromStream(Stream stream) => SetAnimation(AnimationSource.Stream, stream);
+        /// <summary>
+        /// Loads an animation from a stream of JSON. The view owns the stream from then on: it reads it once and closes it,
+        /// so do not reuse or dispose it yourself.
+        /// </summary>
+        public void SetAnimationFromStream(Stream stream) => SetAnimationFromStream(stream, null);
+
+        /// <summary>
+        /// Loads an animation from a stream of JSON and caches the composition under <paramref name="cacheKey"/>, so other views
+        /// (for example the cells of a list) that pass the same key reuse it instead of parsing the JSON again.
+        /// The view owns the stream: it closes it, unread when the key is already cached.
+        /// </summary>
+        public void SetAnimationFromStream(Stream stream, string? cacheKey)
+        {
+            ArgumentNullException.ThrowIfNull(stream);
+            SetAnimation(AnimationSource.Stream, stream, cacheKey);
+        }
+
+        /// <summary>
+        /// Loads an animation from streams that <paramref name="streamFactory"/> opens, so the view can reload it (after the
+        /// handler reconnects, for example) without a used-up stream. The view closes each stream it opens.
+        /// With <paramref name="cacheKey"/> the composition is cached and the factory is not called again while it stays cached.
+        /// </summary>
+        public void SetAnimationFromStream(Func<Stream> streamFactory, string? cacheKey = null)
+        {
+            ArgumentNullException.ThrowIfNull(streamFactory);
+            SetAnimation(AnimationSource.Stream, streamFactory, cacheKey);
+        }
 
         // Sets the source type and the value together, then asks the handler for one load. Setting them one after
         // the other used to reload the previous value with the new source type first, which raised OnFailure.
         // The load runs even when both values are unchanged, so calling a SetAnimationFromXxx method again reloads.
-        private void SetAnimation(AnimationSource source, object? animation)
+        private void SetAnimation(AnimationSource source, object? animation, string? cacheKey = null, Assembly? resourceAssembly = null)
         {
             IsUpdatingAnimation = true;
             try
             {
+                StreamCacheKey = cacheKey;
+                ResourceAssembly = resourceAssembly;
                 AnimationSource = source;
                 Animation = animation;
             }
@@ -508,16 +625,17 @@ namespace Lottie.Maui
         }
 
         // Resolves an EmbeddedResource animation: "name.json" (looked up in the app assembly) or
-        // "resource://name.json?assembly=<full name>" as built by SetAnimationFromEmbeddedResource.
-        // The name may be the full manifest name or just its tail ("LottieLogo1.json").
-        internal Stream? GetStreamFromAssembly()
+        // "resource://name.json?assembly=<name>" as built by SetAnimationFromEmbeddedResource, which also keeps the
+        // assembly itself in ResourceAssembly. The name may be the full manifest name or just its tail ("LottieLogo1.json").
+        internal bool TryResolveEmbeddedResource([NotNullWhen(true)] out Assembly? assembly, [NotNullWhen(true)] out string? manifestName)
         {
+            assembly = null;
+            manifestName = null;
             if (Animation is not string embeddedAnimation || string.IsNullOrWhiteSpace(embeddedAnimation))
-                return null;
+                return false;
 
-            Assembly? assembly = null;
             string resourceName = embeddedAnimation;
-
+            string? assemblyName = null;
             if (embeddedAnimation.StartsWith("resource://", StringComparison.OrdinalIgnoreCase))
             {
                 var rest = embeddedAnimation.Substring("resource://".Length);
@@ -527,29 +645,85 @@ namespace Lottie.Maui
                 int key = query >= 0 ? rest.IndexOf(AssemblyKey, query, StringComparison.OrdinalIgnoreCase) : -1;
                 if (key >= 0)
                 {
-                    var assemblyName = Uri.UnescapeDataString(rest.Substring(key + AssemblyKey.Length));
+                    var value = rest.Substring(key + AssemblyKey.Length);
+                    int end = value.IndexOf('&');
+                    assemblyName = Uri.UnescapeDataString(end >= 0 ? value.Substring(0, end) : value);
+                }
+            }
+
+            assembly = ResourceAssembly;
+            if (assembly is null && !string.IsNullOrEmpty(assemblyName))
+            {
+                // A resource:// string written in XAML: find the assembly among the loaded ones first, then load it by name.
+                assembly = AppDomain.CurrentDomain.GetAssemblies()
+                    .FirstOrDefault(a => string.Equals(a.GetName().Name, assemblyName, StringComparison.OrdinalIgnoreCase));
+                if (assembly is null)
+                {
                     try { assembly = Assembly.Load(new AssemblyName(assemblyName)); }
-                    catch (Exception ex) when (ex is FileNotFoundException or FileLoadException or BadImageFormatException) { assembly = null; }
+                    catch (Exception ex) when (ex is FileNotFoundException or FileLoadException or BadImageFormatException or ArgumentException) { assembly = null; }
                 }
             }
 
             assembly ??= Microsoft.Maui.Controls.Application.Current?.GetType().Assembly;
             if (assembly is null)
-                return null;
+                return false;
 
-            var stream = assembly.GetManifestResourceStream(resourceName)
-                ?? assembly.GetManifestResourceStream($"{assembly.GetName().Name}.{resourceName}");
-            if (stream is not null)
-                return stream;
+            manifestName = FindManifestResourceName(assembly, resourceName);
+            return manifestName is not null;
+        }
+
+        private static string? FindManifestResourceName(Assembly assembly, string resourceName)
+        {
+            var names = assembly.GetManifestResourceNames();
+            var prefixed = $"{assembly.GetName().Name}.{resourceName}";
+            foreach (var name in names)
+            {
+                if (string.Equals(name, resourceName, StringComparison.Ordinal) || string.Equals(name, prefixed, StringComparison.Ordinal))
+                    return name;
+            }
 
             // Resources in sub-folders are named "<Assembly>.<Folder>.<File>": match on the tail.
-            foreach (var name in assembly.GetManifestResourceNames())
+            var dotted = resourceName.Replace('/', '.').Replace('\\', '.');
+            foreach (var name in names)
             {
                 if (name.EndsWith("." + resourceName, StringComparison.OrdinalIgnoreCase)
-                    || name.EndsWith("." + resourceName.Replace('/', '.').Replace('\\', '.'), StringComparison.OrdinalIgnoreCase))
-                    return assembly.GetManifestResourceStream(name);
+                    || name.EndsWith("." + dotted, StringComparison.OrdinalIgnoreCase))
+                    return name;
             }
             return null;
+        }
+
+        /// <summary>Opens the embedded resource that <see cref="Animation"/> names, or returns null when it cannot be found.</summary>
+        internal Stream? GetStreamFromAssembly() =>
+            TryResolveEmbeddedResource(out var assembly, out var manifestName) ? assembly.GetManifestResourceStream(manifestName) : null;
+
+        /// <summary>
+        /// Opens the stream for <see cref="AnimationSource.Stream"/>: the stream itself, or a new one from a <c>Func&lt;Stream&gt;</c>.
+        /// The caller closes it.
+        /// </summary>
+        internal Stream? OpenAnimationStream() => Animation switch
+        {
+            Stream stream => stream,
+            Func<Stream> factory => factory(),
+            _ => null,
+        };
+
+        /// <summary>
+        /// The key the native caches use for this animation, or null when it should not be cached: streams are cached only
+        /// under the key given to SetAnimationFromStream, embedded resources under their assembly and manifest name.
+        /// </summary>
+        internal string? GetCompositionCacheKey()
+        {
+            if (!CacheComposition)
+                return null;
+
+            return AnimationSource switch
+            {
+                AnimationSource.Stream => string.IsNullOrEmpty(StreamCacheKey) ? null : "stream:" + StreamCacheKey,
+                AnimationSource.EmbeddedResource when TryResolveEmbeddedResource(out var assembly, out var manifestName)
+                    => $"embedded:{assembly.GetName().Name}/{manifestName}",
+                _ => null,
+            };
         }
 
         // setImageAssetDelegate(ImageAssetDelegate assetDelegate) {
