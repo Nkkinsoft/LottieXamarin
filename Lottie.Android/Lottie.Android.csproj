@@ -18,6 +18,9 @@
     <!-- These diagnostics are emitted from generated JNI glue for Java APIs intentionally
          excluded in Metadata.xml. Package validation above guards the shipped managed API. -->
     <NoWarn>$(NoWarn);BG8102;BG8400;BG8401;BG8403;BG8503;BG8604;BG8605;BG8606;BG8700;BG8701;BG8800;BG8801;BG8A00;BG8C00;BG8C01;IDISP001;IDISP004;IDISP012;XAOBS001</NoWarn>
+    <!-- CS0618 here only: the generated binding code still implements lottie-android's deprecated
+         OnCompositionLoadedListener, which stays bound because 6.7.5 published it (package validation). -->
+    <NoWarn>$(NoWarn);CS0618</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

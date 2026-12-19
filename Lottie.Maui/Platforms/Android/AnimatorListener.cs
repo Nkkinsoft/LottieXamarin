@@ -20,37 +20,37 @@ namespace Lottie.Maui.Platforms.Android
         public Action? OnAnimationResumeImpl { get; set; }
         public Action? OnAnimationStartImpl { get; set; }
 
-        public override void OnAnimationCancel(Animator animation)
+        public override void OnAnimationCancel(Animator? animation)
         {
             base.OnAnimationCancel(animation);
             OnAnimationCancelImpl?.Invoke();
         }
 
-        public override void OnAnimationEnd(Animator animation)
+        public override void OnAnimationEnd(Animator? animation)
         {
             base.OnAnimationEnd(animation);
             OnAnimationEndImpl?.Invoke();
         }
 
-        public override void OnAnimationPause(Animator animation)
+        public override void OnAnimationPause(Animator? animation)
         {
             base.OnAnimationPause(animation);
             OnAnimationPauseImpl?.Invoke();
         }
 
-        public override void OnAnimationRepeat(Animator animation)
+        public override void OnAnimationRepeat(Animator? animation)
         {
             base.OnAnimationRepeat(animation);
             OnAnimationRepeatImpl?.Invoke();
         }
 
-        public override void OnAnimationResume(Animator animation)
+        public override void OnAnimationResume(Animator? animation)
         {
             base.OnAnimationResume(animation);
             OnAnimationResumeImpl?.Invoke();
         }
 
-        public override void OnAnimationStart(Animator animation)
+        public override void OnAnimationStart(Animator? animation)
         {
             base.OnAnimationStart(animation);
             OnAnimationStartImpl?.Invoke();

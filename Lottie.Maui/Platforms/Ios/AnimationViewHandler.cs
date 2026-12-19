@@ -214,7 +214,7 @@ namespace Lottie.Maui.Platforms.Ios
                         break;
                     case AnimationSource.Stream:
                     case AnimationSource.EmbeddedResource:
-                        if (cacheKey is not null && LOTAnimationCache.SharedCache.AnimationForKey(cacheKey) is { } cachedStream)
+                        if (cacheKey is not null && LOTAnimationCache.SharedCache().AnimationForKey(cacheKey) is { } cachedStream)
                         {
                             // Cached: a stream factory is not called; a stream the view was given is closed unread.
                             (animation as Stream)?.Dispose();
@@ -231,7 +231,7 @@ namespace Lottie.Maui.Platforms.Ios
                         return;
                 }
 
-                if (cacheKey is not null && LOTAnimationCache.SharedCache.AnimationForKey(cacheKey) is { } cached)
+                if (cacheKey is not null && LOTAnimationCache.SharedCache().AnimationForKey(cacheKey) is { } cached)
                 {
                     ApplyComposition(view, cached);
                     return;
@@ -257,7 +257,7 @@ namespace Lottie.Maui.Platforms.Ios
                     if (cancellationToken.IsCancellationRequested || !ReferenceEquals(VirtualView, view))
                         return;
                     if (composition is not null && cacheKey is not null)
-                        LOTAnimationCache.SharedCache.AddAnimation(composition, cacheKey); // the cache is used on the UI thread only
+                        LOTAnimationCache.SharedCache().AddAnimation(composition, cacheKey); // the cache is used on the UI thread only
                     ApplyComposition(view, composition);
                 });
             }

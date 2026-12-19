@@ -34,7 +34,7 @@ namespace Lottie.Maui.Platforms.Android
                     break;
                 case AnimationSource.Json:
                     if (animationView.Animation is string jsonAnimation)
-                        lottieAnimationView.SetAnimationFromJson(jsonAnimation);
+                        lottieAnimationView.SetAnimationFromJson(jsonAnimation, null); // the one-argument overload is deprecated; no cache key, as before
                     break;
                 case AnimationSource.Stream:
                 case AnimationSource.EmbeddedResource:
