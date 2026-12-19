@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased: medium audit fixes
+
+### Lottie.Maui
+
+- **Repeat works the same on Android and iOS.** `RepeatCount = -1` (`AnimationView.RepeatForever`) repeats forever on both platforms (iOS played it once). `RepeatMode.Infinite` is obsolete; it still means "restart forever". On iOS, `Reverse` forever uses lottie's native auto-reverse loop, and Play restores the normal speed after a reversed repeat.
+- **Lower per-frame cost on Android.** The update listener is attached only while `OnAnimationUpdate` has a handler, and it reads the progress as a plain float instead of boxing a `java.lang.Float` every frame.
+- **New performance settings (Android):** `RenderMode` (`Automatic`, `Hardware`, `Software`) and `AsyncUpdates` (lottie-android 6 background frame preparation). `EnableMergePaths` replaces `EnableMergePathsForKitKatAndAbove` (now obsolete) and uses lottie's `MergePathsApi19` feature flag instead of the deprecated method.
+- **iOS no longer parses JSON on the UI thread.** JSON text, local files, streams and embedded resources are read and parsed on a background thread, like remote URLs already were; a newer load cancels an older one.
+- **Caching for streams and embedded resources.** `SetAnimationFromStream(stream, cacheKey)` and `SetAnimationFromStream(Func<Stream>, cacheKey)` share one parsed animation between views (list cells, for example); embedded resources are cached under their assembly and name. iOS uses lottie-ios's `LOTAnimationCache` (now bound), on the UI thread only.
+- `SetAnimationFromStream(Func<Stream>)` lets the view open a new stream whenever it reloads. The docs now say that the view owns and closes a stream it is given.
+- `SetAnimationFromEmbeddedResource<T>(name)`; the assembly passed in is kept as a reference instead of being loaded again by name, which suits trimming and Native AOT.
+- **Mac Catalyst and Windows:** the package now installs in a default MAUI app (it failed with NU1202). `AnimationView` shows an empty placeholder there and raises `OnFailure` with `PlatformNotSupportedException` when an animation is set. Plain `net10.0`/`net11.0` targets let class libraries and tests reference it.
+
+### Lottie.iOS
+
+- Binds `LOTAnimationCache` (`SharedCache`, `AddAnimation`, `AnimationForKey`, `RemoveAnimationForKey`, `ClearCache`, `DisableCaching`).
+
+### Repository
+
+- First unit tests (`tests/Lottie.Maui.Tests`), run by CI on every pull request.
+- A Release workflow packs on `v*` tags and pushes to nuget.org when a `NUGET_API_KEY` secret is set.
+- CI also builds the sample for Mac Catalyst.
+- `CS0618` (obsolete APIs) and the nullability warnings `CS8618`/`CS8765` are no longer hidden for the whole repository. IDisposableAnalyzers 4.0.8, Roslynator 4.16.1.
+
 ## 15 December 2026: .NET 11 SDK generation
 
 ### Lottie.Android 7.0.0
