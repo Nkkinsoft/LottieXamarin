@@ -26,9 +26,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Fat static library: arm64 for devices and x86_64 for the simulator (no arm64-simulator slice;
-         see README "iOS simulator on Apple silicon"). -->
-    <NativeReference Include="libLottie-ios.a">
+    <!-- lottie-ios 2.5.3 as static libraries: arm64 devices, arm64 and x86_64 simulators, no bitcode.
+         Rebuild with native/build-lottie-ios.sh (or the "Native iOS library" workflow). -->
+    <NativeReference Include="Lottie.xcframework">
       <Kind>Static</Kind>
       <ForceLoad>true</ForceLoad>
       <IsCxx>true</IsCxx>

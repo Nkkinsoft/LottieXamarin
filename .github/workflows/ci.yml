@@ -55,6 +55,10 @@ jobs:
         run: dotnet build Lottie.iOS/Lottie.iOS.csproj -c Release --nologo -p:RuntimeIdentifier=iossimulator-x64
       - name: Build MAUI iOS sample
         run: dotnet build Samples/Maui/Lottie.Sample/Lottie.Sample.csproj -c Release -f net11.0-ios --nologo -p:RuntimeIdentifier=iossimulator-x64
+      - name: Build MAUI iOS sample (Apple silicon simulator)
+        run: dotnet build Samples/Maui/Lottie.Sample/Lottie.Sample.csproj -c Release -f net11.0-ios --nologo -p:RuntimeIdentifier=iossimulator-arm64
+      - name: Build MAUI iOS sample (device)
+        run: dotnet build Samples/Maui/Lottie.Sample/Lottie.Sample.csproj -c Release -f net11.0-ios --nologo -p:RuntimeIdentifier=ios-arm64 -p:EnableCodeSigning=false
 
   packages:
     runs-on: windows-latest

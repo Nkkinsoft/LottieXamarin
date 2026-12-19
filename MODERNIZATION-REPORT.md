@@ -31,7 +31,7 @@ LottieXamarin is now organized as a .NET 11 SDK with three packages: Android 7.0
 
 - lottie-android 6.7.1 is the current stable upstream release and is retained.
 - Modern lottie-ios releases are Swift-first and are not a drop-in replacement for the bundled Objective-C 2.5.x API. Migration requires Apple tooling, a new interop strategy and an XCFramework; the working iOS binding is preserved.
-- The active iOS static library is 8,813,136 bytes. Repository comments identify arm64 device and x86_64 simulator slices, but architecture inspection and native runtime validation remain macOS CI responsibilities.
+- The iOS native library is `Lottie.xcframework` (lottie-ios 2.5.3, static, no bitcode): `ios-arm64` and `ios-arm64_x86_64-simulator`, built by `Lottie.iOS/native/build-lottie-ios.sh`. It replaces the 8.8 MB fat `libLottie-ios.a`, which had armv7, armv7s, i386, x86_64 and arm64 device slices with bitcode but no arm64 simulator slice.
 
 ## Validation
 

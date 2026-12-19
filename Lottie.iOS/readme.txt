@@ -4,7 +4,7 @@ var animation = LOTAnimationView.AnimationNamed("LottieLogo1");   // LottieLogo1
 View.AddSubview(animation);
 bool finished = await animation.PlayAsync();
 
-Simulator on Apple silicon: the native library has an x86_64 simulator slice only, so run the
-simulator build as iossimulator-x64 (Rosetta). Devices (arm64) are unaffected.
+The native library is an xcframework with arm64 devices and arm64 + x86_64 simulators, so the
+simulator runs natively on Apple silicon Macs.
 
 Docs: https://github.com/Nkkinsoft/LottieXamarin

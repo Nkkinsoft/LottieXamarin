@@ -91,17 +91,13 @@ View.AddSubview(animation);
 bool finished = await animation.PlayAsync();   // also PlayToProgressAsync, PlayFromProgressAsync, PlayToFrameAsync, PlayFromFrameAsync
 ```
 
-The binding wraps the checked-in `libLottie-ios.a`, a build of lottie-ios 2.5.x, the last release with an Objective-C API (lottie-ios 3 and 4 are Swift-only and need a different kind of binding).
+The binding wraps the checked-in `Lottie.xcframework`, a build of lottie-ios 2.5.3, the last release with an Objective-C API (lottie-ios 3 and 4 are Swift-only and need a different kind of binding).
 
 ### iOS simulator on Apple silicon
 
-`libLottie-ios.a` is a fat archive with `arm64` (devices) and `x86_64` (simulator) slices, but no `arm64` simulator slice. Device builds work everywhere. On an Apple-silicon Mac, run simulator builds as Intel:
+`Lottie.xcframework` holds static libraries for `arm64` devices and for `arm64` and `x86_64` simulators, without bitcode, so simulator builds run natively on Apple-silicon Macs (`iossimulator-arm64`) as well as on Intel Macs.
 
-```bash
-dotnet build -f net11.0-ios -p:RuntimeIdentifier=iossimulator-x64
-```
-
-The lasting fix is an `xcframework` with an `arm64` simulator slice, built on a Mac from lottie-ios 2.5.3 (`xcodebuild -create-xcframework` with device and simulator builds), then referenced as `<NativeReference Include="Lottie.xcframework">`.
+It is built from the lottie-ios 2.5.3 sources by `Lottie.iOS/native/build-lottie-ios.sh`, which the "Native iOS library" workflow runs on GitHub's Xcode 27 runner and uploads as an artifact. To update it, run the workflow, download the artifact and replace `Lottie.iOS/Lottie.xcframework`.
 
 ## Building and packing
 

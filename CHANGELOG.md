@@ -13,6 +13,7 @@
 ### Lottie.iOS 3.0.0
 
 - iOS only (`net10.0-ios` and `net11.0-ios`, iOS 15+). The Mac Catalyst target, which failed because it bound the macOS API, is removed, as are the macOS and tvOS libraries.
+- The native library is now `Lottie.xcframework`, rebuilt from lottie-ios 2.5.3: `arm64` devices plus `arm64` and `x86_64` simulators, without bitcode. Simulator builds run natively on Apple-silicon Macs; before, the fat `libLottie-ios.a` had no `arm64` simulator slice and needed Rosetta. It exports the same 67 `LOT*` classes.
 - Versioned after the bundled native library, lottie-ios 2.5.x (the descriptions used to claim lottie-ios 4.5.x).
 - The native library is linked once through `NativeReference` (the duplicate `[LinkWith]` attribute files are no longer compiled), and `PlayAsync`, `PlayToProgressAsync`, `PlayFromProgressAsync`, `PlayToFrameAsync` and `PlayFromFrameAsync` work again (they were commented out).
 
