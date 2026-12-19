@@ -7,8 +7,14 @@
     <remove-node path="/api/package[@name='com.airbnb.lottie.parser']" />
     <remove-node path="/api/package[@name='com.airbnb.lottie.manager']/class[@name='FontAssetManager']" />
 
-    <!-- Remove problematic generic LottieValueCallback and its inner class usages -->
-    <remove-node path="/api/package[@name='com.airbnb.lottie.value']/class[@name='LottieValueCallback']" />
+    <!-- Dynamic properties: LottieValueCallback<T>, SimpleLottieValueCallback<T>, LottieFrameInfo<T>
+         and ScaleXY are kept (T is bound as Java.Lang.Object). The relative callbacks override
+         getValue with a boxed return type, which C# cannot express as an override. -->
+    <attr path="/api/package[@name='com.airbnb.lottie.value']/class[@name='LottieRelativeFloatValueCallback']/method[@name='getValue']" name="managedReturn">Java.Lang.Object</attr>
+    <attr path="/api/package[@name='com.airbnb.lottie.value']/class[@name='LottieRelativeIntegerValueCallback']/method[@name='getValue']" name="managedReturn">Java.Lang.Object</attr>
+    <attr path="/api/package[@name='com.airbnb.lottie.value']/class[@name='LottieRelativePointValueCallback']/method[@name='getValue']" name="managedReturn">Java.Lang.Object</attr>
+
+    <!-- Keyframe animation internals that the callbacks reference; not part of the public API. -->
     <remove-node path="/api/package[@name='com.airbnb.lottie.animation.keyframe']/class[@name='DropShadowKeyframeAnimation']" />
     <remove-node path="/api/package[@name='com.airbnb.lottie.animation.keyframe']/class[@name='ValueCallbackKeyframeAnimation']" />
     <remove-node path="/api/package[@name='com.airbnb.lottie.animation.keyframe']/class[@name='SplitDimensionPathKeyframeAnimation']" />
@@ -54,16 +60,15 @@
     <remove-node path="/api/package[@name='com.airbnb.lottie.parser']/class[@name='DropShadowEffectParser']" />
     <remove-node path="/api/package[@name='com.airbnb.lottie.utils']/class[@name='DropShadow']" />
 
-    <!-- Remove LottieInterpolatedValue which uses generics -->
+    <!-- Interpolated callbacks override getValue with a generic return type; Keyframe is internal. -->
     <remove-node path="/api/package[@name='com.airbnb.lottie.value']/class[@name='LottieInterpolatedValue']" />
-    <remove-node path="/api/package[@name='com.airbnb.lottie.value']/class[@name='LottieFrameInfo']" />
+    <remove-node path="/api/package[@name='com.airbnb.lottie.value']/class[@name='LottieInterpolatedFloatValue']" />
+    <remove-node path="/api/package[@name='com.airbnb.lottie.value']/class[@name='LottieInterpolatedIntegerValue']" />
+    <remove-node path="/api/package[@name='com.airbnb.lottie.value']/class[@name='LottieInterpolatedPointValue']" />
     <remove-node path="/api/package[@name='com.airbnb.lottie.value']/class[@name='Keyframe']" />
-    <remove-node path="/api/package[@name='com.airbnb.lottie.value']/class[@name='ScaleXY']" />
-    <remove-node path="/api/package[@name='com.airbnb.lottie.value']/class[@name='SimpleLottieValueCallback']" />
 
-    <!-- Remove network classes not needed for basic usage -->
-    <remove-node path="/api/package[@name='com.airbnb.lottie.network']" />
-    <remove-node path="/api/package[@name='com.airbnb.lottie.configurations.reducemotion']" />
+    <!-- The network package (custom fetchers and caches for LottieConfig) and the reduced-motion
+         options are kept. -->
 
     <!-- Make key interfaces/classes public -->
     <attr path="/api/package[@name='com.airbnb.lottie']/interface[@name='Cancellable']" name="visibility">public</attr>
