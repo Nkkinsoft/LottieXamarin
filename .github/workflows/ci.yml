@@ -30,22 +30,27 @@ jobs:
         run: dotnet build Samples/Maui/Lottie.Sample/Lottie.Sample.csproj -c Release -f net11.0-android --nologo
 
   apple:
-    # .NET 11 for iOS needs Xcode 27.2; macos-15 ships Xcode 16.4.
+    # .NET 11 for iOS needs Xcode 27.x; macos-15 ships Xcode 16.4.
     # The xcode-27 image is Apple silicon only; the x64 simulator target still builds there.
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v6
-      - name: Select Xcode 27.2
-        # The image defaults to Xcode 27.1; .NET for iOS 27.2 needs exactly 27.2.
-        run: |
-          ls -d /Applications/Xcode*.app
-          sudo xcode-select -s /Applications/Xcode_27.2.app
-          xcodebuild -version
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
       - name: Install workloads
         run: dotnet workload install ios maui
+      - name: Select the Xcode that .NET for iOS needs
+        # Each .NET for iOS release needs one exact Xcode (the pack is named for it,
+        # e.g. Microsoft.iOS.Sdk.net11.0_27.3), and the runner's default Xcode often differs.
+        # Read it from the installed workload so a workload update doesn't break the build.
+        run: |
+          sdk=$(ls -d "$DOTNET_ROOT"/packs/Microsoft.iOS.Sdk.net11.0_* | sort -V | tail -1)
+          xcode="${sdk##*_}"
+          echo "Installed iOS SDK pack: $(basename "$sdk"), needs Xcode $xcode"
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s "/Applications/Xcode_${xcode}.app"
+          xcodebuild -version
       - name: Build iOS binding
         run: dotnet build Lottie.iOS/Lottie.iOS.csproj -c Release --nologo -p:RuntimeIdentifier=iossimulator-x64
       - name: Build MAUI iOS sample
