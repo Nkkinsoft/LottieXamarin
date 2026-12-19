@@ -30,7 +30,10 @@
     <LangVersion>15</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <NoWarn>$(NoWarn);1591;CS0108;CS0109;CS0114;CS0618;CS8618;CS8765</NoWarn>
+    <!-- 1591 (missing XML comments) and CS0108/CS0109/CS0114 (member hiding) come from the generated binding code.
+         Obsolete-API (CS0618) and nullability (CS8618, CS8765) warnings are no longer hidden here: fix them, or
+         suppress one place at a time with a commented #pragma or a per-project NoWarn that says why. -->
+    <NoWarn>$(NoWarn);1591;CS0108;CS0109;CS0114</NoWarn>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
   </PropertyGroup>

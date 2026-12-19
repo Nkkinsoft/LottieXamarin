@@ -1,0 +1,53 @@
+name: Release
+
+# Packs the three NuGet packages when a version tag (v*) is pushed, attaches them to the run, and pushes them to
+# nuget.org only when the repository has a NUGET_API_KEY secret. Package versions come from each .csproj, not from
+# the tag; versions that are already on nuget.org are skipped. Nothing runs until a maintainer pushes a tag.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Install workloads
+        run: dotnet workload install android ios maccatalyst maui
+      - name: Test
+        run: dotnet test tests/Lottie.Maui.Tests/Lottie.Maui.Tests.csproj -c Release --nologo
+      - name: Pack
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $ErrorActionPreference = 'Stop'
+          dotnet pack Lottie.Android/Lottie.Android.csproj -c Release -o artifacts/nuget --nologo
+          dotnet pack Lottie.iOS/Lottie.iOS.csproj -c Release -o artifacts/nuget --nologo
+          dotnet pack Lottie.Maui/Lottie.Maui.csproj -c Release -o artifacts/nuget --nologo
+      - uses: actions/upload-artifact@v6
+        with:
+          name: nuget-packages
+          path: |
+            artifacts/nuget/*.nupkg
+            artifacts/nuget/*.snupkg
+          if-no-files-found: error
+      - name: Push to nuget.org
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if (-not $env:NUGET_API_KEY) {
+            Write-Host "::notice::No NUGET_API_KEY secret: the packages are attached to this run and were not published."
+            exit 0
+          }
+          $PSNativeCommandUseErrorActionPreference = $true
+          $ErrorActionPreference = 'Stop'
+          dotnet nuget push "artifacts/nuget/*.nupkg" --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate

@@ -10,6 +10,9 @@
   <Project Path="Lottie.Android/Lottie.Android.csproj" />
   <Project Path="Lottie.iOS/Lottie.iOS.csproj" />
   <Project Path="Lottie.Maui/Lottie.Maui.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/Lottie.Maui.Tests/Lottie.Maui.Tests.csproj" />
+  </Folder>
   <Folder Name="/Samples/">
     <Project Path="Samples/Maui/Lottie.Sample/Lottie.Sample.csproj" />
   </Folder>

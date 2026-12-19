@@ -21,13 +21,22 @@ jobs:
           distribution: temurin
           java-version: 17
       - name: Install workloads
-        run: dotnet workload install android maui
+        run: dotnet workload install android maccatalyst maui
       - name: Build Android binding
         run: dotnet build Lottie.Android/Lottie.Android.csproj -c Release --nologo
       - name: Build Android sample (native)
         run: dotnet build Samples/Native/Example.Droid/Example.Droid.csproj -c Release -f net11.0-android --nologo
       - name: Build MAUI Android sample
         run: dotnet build Samples/Maui/Lottie.Sample/Lottie.Sample.csproj -c Release -f net11.0-android --nologo
+      - name: Test the shared MAUI code
+        run: dotnet test tests/Lottie.Maui.Tests/Lottie.Maui.Tests.csproj -c Release --nologo --logger "trx;LogFileName=results.trx" --results-directory artifacts/test-results
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-results
+          path: artifacts/test-results
+          if-no-files-found: ignore
 
   apple:
     # .NET 11 for iOS needs Xcode 27.x; macos-15 ships Xcode 16.4.
@@ -39,7 +48,7 @@ jobs:
         with:
           global-json-file: global.json
       - name: Install workloads
-        run: dotnet workload install ios maui
+        run: dotnet workload install ios maccatalyst maui
       - name: Select the Xcode that .NET for iOS needs
         # Each .NET for iOS release needs one exact Xcode (the pack is named for it,
         # e.g. Microsoft.iOS.Sdk.net11.0_27.3), and the runner's default Xcode often differs.
@@ -59,6 +68,8 @@ jobs:
         run: dotnet build Samples/Maui/Lottie.Sample/Lottie.Sample.csproj -c Release -f net11.0-ios --nologo -p:RuntimeIdentifier=iossimulator-arm64
       - name: Build MAUI iOS sample (device)
         run: dotnet build Samples/Maui/Lottie.Sample/Lottie.Sample.csproj -c Release -f net11.0-ios --nologo -p:RuntimeIdentifier=ios-arm64 -p:EnableCodeSigning=false
+      - name: Build MAUI Mac Catalyst sample (placeholder view)
+        run: dotnet build Samples/Maui/Lottie.Sample/Lottie.Sample.csproj -c Release -f net11.0-maccatalyst --nologo -p:RuntimeIdentifier=maccatalyst-arm64 -p:EnableCodeSigning=false
 
   packages:
     runs-on: windows-latest
@@ -68,7 +79,7 @@ jobs:
         with:
           global-json-file: global.json
       - name: Install workloads
-        run: dotnet workload install android ios maui
+        run: dotnet workload install android ios maccatalyst maui
       - name: Pack
         shell: pwsh
         run: |

@@ -1,0 +1,10 @@
+<Project>
+  <!-- Test projects do not import the root Directory.Build.props (packaging metadata, XML docs). -->
+  <PropertyGroup>
+    <LangVersion>15</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+</Project>
