@@ -98,6 +98,38 @@ namespace Airbnb.Lottie
         void SetImage(UIImage image, string key);
     }
 
+    // @interface LOTAnimationCache : NSObject
+    // The cache lottie-ios uses for animationNamed: and animationWithFilePath:. It is not thread-safe: use it on the main thread.
+    [BaseType(typeof(NSObject))]
+    interface LOTAnimationCache
+    {
+        // +(instancetype _Nonnull)sharedCache;
+        [Static]
+        [Export("sharedCache")]
+        LOTAnimationCache SharedCache { get; }
+
+        // -(void)addAnimation:(LOTComposition * _Nonnull)animation forKey:(NSString * _Nonnull)key;
+        [Export("addAnimation:forKey:")]
+        void AddAnimation(LOTComposition animation, string key);
+
+        // -(LOTComposition * _Nullable)animationForKey:(NSString * _Nonnull)key;
+        [Export("animationForKey:")]
+        [return: NullAllowed]
+        LOTComposition AnimationForKey(string key);
+
+        // -(void)removeAnimationForKey:(NSString * _Nonnull)key;
+        [Export("removeAnimationForKey:")]
+        void RemoveAnimationForKey(string key);
+
+        // -(void)clearCache;
+        [Export("clearCache")]
+        void ClearCache();
+
+        // -(void)disableCaching;
+        [Export("disableCaching")]
+        void DisableCaching();
+    }
+
     // @interface LOTComposition : NSObject
     [BaseType(typeof(NSObject))]
     interface LOTComposition

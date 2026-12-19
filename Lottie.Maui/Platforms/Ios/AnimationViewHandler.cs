@@ -100,7 +100,10 @@ namespace Lottie.Maui.Platforms.Ios
             base.DisconnectHandler(platformView);
         }
 
-        /// <summary>Loads the animation (remote URLs asynchronously) and starts it when <see cref="AnimationView.AutoPlay"/> is set.</summary>
+        /// <summary>
+        /// Loads the animation and starts it when <see cref="AnimationView.AutoPlay"/> is set. JSON, files, streams and URLs are
+        /// read and parsed on a background thread; bundle animations load on the UI thread through lottie-ios's own cache.
+        /// </summary>
         /// <remarks>
         /// The <see cref="AnimationView.Animation"/>, <see cref="AnimationView.AnimationSource"/> and
         /// <see cref="AnimationView.ImageAssetsFolder"/> keys all map here, and MAUI applies every key when the handler
@@ -127,8 +130,11 @@ namespace Lottie.Maui.Platforms.Ios
         public static void MapRepeat(AnimationViewHandler handler, AnimationView view)
         {
             if (handler.PlatformView is not { } platformView) return;
-            // lottie-ios 2.x only loops forever natively; finite repeats are counted in OnAnimationCompleted.
-            platformView.LoopAnimation = view.RepeatMode == RepeatMode.Infinite;
+            // lottie-ios 2.x only loops forever natively (with autoReverseAnimation for the back-and-forth);
+            // finite repeats are counted in OnAnimationCompleted. A negative RepeatCount means forever, as on Android.
+            var plan = RepeatPlan.From(view.RepeatMode, view.RepeatCount);
+            platformView.LoopAnimation = plan.IsForever;
+            platformView.AutoReverseAnimation = plan.IsForever && plan.Reverse;
             handler._completedRepeatCount = 0;
         }
 
@@ -173,17 +179,66 @@ namespace Lottie.Maui.Platforms.Ios
             _loadCancellation?.Dispose();
             _loadCancellation = null;
 
-            if (view.AnimationSource == AnimationSource.Url && view.Animation is string url
-                && Uri.TryCreate(url, UriKind.Absolute, out var uri) && !uri.IsFile)
-            {
-                _loadCancellation = new CancellationTokenSource();
-                _ = LoadFromUrlAsync(view, uri, _loadCancellation.Token);
-                return;
-            }
-
             try
             {
-                ApplyComposition(view, view.GetAnimation());
+                var source = view.AnimationSource;
+                var animation = view.Animation;
+
+                // Bundle animations (and clearing the animation) stay on the UI thread: lottie-ios looks them up in its
+                // LOTAnimationCache, which is not thread-safe, and a cached hit costs nothing.
+                if (source == AnimationSource.AssetOrBundle || animation is null)
+                {
+                    ApplyComposition(view, view.GetAnimation());
+                    return;
+                }
+
+                string? cacheKey = view.GetCompositionCacheKey();
+                Func<CancellationToken, Task<LOTComposition?>> load;
+                Stream? openedStream = null;
+                switch (source)
+                {
+                    case AnimationSource.Url when animation is string url && Uri.TryCreate(url, UriKind.Absolute, out var uri) && !uri.IsFile:
+                        cacheKey = view.CacheComposition ? uri.AbsoluteUri : null;
+                        load = token => AnimationViewExtensions.DownloadCompositionAsync(uri, token);
+                        break;
+                    case AnimationSource.Url when animation is string file:
+                        var path = AnimationViewExtensions.GetLocalPath(file);
+                        cacheKey = view.CacheComposition ? path : null; // the key lottie-ios's animationWithFilePath: uses
+                        load = token => Task.Run(() => AnimationViewExtensions.LoadFromFile(path), token);
+                        break;
+                    case AnimationSource.Json when animation is string json:
+                        load = token => Task.Run(() => AnimationViewExtensions.FromJson(json), token);
+                        break;
+                    case AnimationSource.Json when animation is NSDictionary dictionary:
+                        load = token => Task.Run<LOTComposition?>(() => LOTComposition.AnimationFromJSON(dictionary), token);
+                        break;
+                    case AnimationSource.Stream:
+                    case AnimationSource.EmbeddedResource:
+                        if (cacheKey is not null && LOTAnimationCache.SharedCache.AnimationForKey(cacheKey) is { } cachedStream)
+                        {
+                            // Cached: a stream factory is not called; a stream the view was given is closed unread.
+                            (animation as Stream)?.Dispose();
+                            ApplyComposition(view, cachedStream);
+                            return;
+                        }
+                        // The stream is opened here (a factory is app code) and read on the background thread.
+                        openedStream = source == AnimationSource.Stream ? view.OpenAnimationStream() : view.GetStreamFromAssembly();
+                        var stream = openedStream;
+                        load = token => Task.Run(() => AnimationViewExtensions.LoadFromStream(stream), token);
+                        break;
+                    default:
+                        ApplyComposition(view, null);
+                        return;
+                }
+
+                if (cacheKey is not null && LOTAnimationCache.SharedCache.AnimationForKey(cacheKey) is { } cached)
+                {
+                    ApplyComposition(view, cached);
+                    return;
+                }
+
+                _loadCancellation = new CancellationTokenSource();
+                _ = LoadInBackgroundAsync(view, load, cacheKey, openedStream, _loadCancellation.Token);
             }
             catch (Exception ex)
             {
@@ -191,19 +246,24 @@ namespace Lottie.Maui.Platforms.Ios
             }
         }
 
-        private async Task LoadFromUrlAsync(AnimationView view, Uri uri, CancellationToken cancellationToken)
+        private async Task LoadInBackgroundAsync(
+            AnimationView view, Func<CancellationToken, Task<LOTComposition?>> load, string? cacheKey, Stream? openedStream, CancellationToken cancellationToken)
         {
             try
             {
-                var composition = await AnimationViewExtensions.DownloadCompositionAsync(uri, cancellationToken).ConfigureAwait(false);
+                var composition = await load(cancellationToken).ConfigureAwait(false);
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
-                    if (!cancellationToken.IsCancellationRequested && ReferenceEquals(VirtualView, view))
-                        ApplyComposition(view, composition);
+                    if (cancellationToken.IsCancellationRequested || !ReferenceEquals(VirtualView, view))
+                        return;
+                    if (composition is not null && cacheKey is not null)
+                        LOTAnimationCache.SharedCache.AddAnimation(composition, cacheKey); // the cache is used on the UI thread only
+                    ApplyComposition(view, composition);
                 });
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
+                openedStream?.Dispose(); // Task.Run never started: close the stream it would have read
             }
             catch (Exception ex)
             {
@@ -248,6 +308,7 @@ namespace Lottie.Maui.Platforms.Ios
             view.PlayCommand = new Command(() =>
             {
                 _completedRepeatCount = 0;
+                platformView.AnimationSpeed = view.Speed; // a Reverse repeat may have left the speed negative
                 Play();
             });
             view.PauseCommand = new Command(() =>
@@ -305,13 +366,11 @@ namespace Lottie.Maui.Platforms.Ios
                 return;
             }
 
-            bool infinite = view.RepeatMode == RepeatMode.Infinite || view.RepeatCount < 0;
-            bool repeat = (view.RepeatMode is RepeatMode.Restart or RepeatMode.Reverse or RepeatMode.Infinite)
-                && (infinite || _completedRepeatCount < view.RepeatCount);
-            if (repeat)
+            var plan = RepeatPlan.From(view.RepeatMode, view.RepeatCount);
+            if (plan.IsForever || _completedRepeatCount < plan.Count)
             {
                 _completedRepeatCount++;
-                if (view.RepeatMode == RepeatMode.Reverse)
+                if (plan.Reverse)
                     platformView.AnimationSpeed = -platformView.AnimationSpeed;
                 view.InvokeRepeatAnimation();
                 platformView.PlayWithCompletion(_completionBlock);

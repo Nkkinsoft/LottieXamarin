@@ -10,7 +10,10 @@ namespace Lottie.Maui.Platforms.Ios
     {
         private static readonly Lazy<HttpClient> SharedHttpClient = new(() => new HttpClient { Timeout = TimeSpan.FromSeconds(30) });
 
-        /// <summary>Creates the composition for the view's <see cref="AnimationView.Animation"/> (remote URLs excluded; see <see cref="DownloadCompositionAsync"/>).</summary>
+        /// <summary>
+        /// Creates the composition for the view's <see cref="AnimationView.Animation"/> on the calling thread (remote URLs excluded;
+        /// see <see cref="DownloadCompositionAsync"/>). The handler itself parses JSON, files and streams on a background thread.
+        /// </summary>
         public static LOTComposition? GetAnimation(this AnimationView animationView)
         {
             ArgumentNullException.ThrowIfNull(animationView);
@@ -27,12 +30,7 @@ namespace Lottie.Maui.Platforms.Ios
                     return null;
                 case AnimationSource.Url:
                     // Local files only here; http(s) URLs are downloaded by the handler.
-                    if (animation is string url)
-                    {
-                        var path = Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.IsFile ? uri.LocalPath : url;
-                        return File.Exists(path) ? LOTComposition.AnimationWithFilePath(path) : null;
-                    }
-                    return null;
+                    return animation is string url ? LoadFromFile(GetLocalPath(url)) : null;
                 case AnimationSource.Json:
                     return animation switch
                     {
@@ -41,9 +39,9 @@ namespace Lottie.Maui.Platforms.Ios
                         _ => null,
                     };
                 case AnimationSource.Stream:
-                    return animationView.GetAnimation(animation);
+                    return LoadFromStream(animationView.OpenAnimationStream());
                 case AnimationSource.EmbeddedResource:
-                    return animationView.GetAnimation(animationView.GetStreamFromAssembly());
+                    return LoadFromStream(animationView.GetStreamFromAssembly());
                 default:
                     return null;
             }
@@ -54,19 +52,12 @@ namespace Lottie.Maui.Platforms.Ios
         {
             ArgumentNullException.ThrowIfNull(animationView);
 
-            switch (animation)
+            return animation switch
             {
-                case string name:
-                    return LOTComposition.AnimationNamed(name);
-                case Stream stream:
-                    using (stream)
-                    using (var data = NSData.FromStream(stream))
-                    {
-                        return data is null ? null : FromJson(data);
-                    }
-                default:
-                    return null;
-            }
+                string name => LOTComposition.AnimationNamed(name),
+                Stream stream => LoadFromStream(stream),
+                _ => null,
+            };
         }
 
         /// <summary>Downloads animation JSON from <paramref name="uri"/> and builds the composition.</summary>
@@ -78,7 +69,37 @@ namespace Lottie.Maui.Platforms.Ios
             return FromJson(data);
         }
 
-        private static LOTComposition? FromJson(string json)
+        /// <summary>Reads a stream of JSON, closes it and builds the composition. Safe to call on a background thread.</summary>
+        internal static LOTComposition? LoadFromStream(Stream? stream)
+        {
+            if (stream is null) return null;
+            using (stream)
+            using (var data = NSData.FromStream(stream))
+            {
+                return data is null ? null : FromJson(data);
+            }
+        }
+
+        /// <summary>
+        /// Reads a local animation file and builds the composition, with images looked up next to the file as lottie-ios's
+        /// animationWithFilePath: does. Safe to call on a background thread (it does not touch lottie-ios's cache).
+        /// </summary>
+        internal static LOTComposition? LoadFromFile(string path)
+        {
+            if (!File.Exists(path)) return null;
+            using var data = NSData.FromFile(path);
+            if (data is null) return null;
+            var composition = FromJson(data);
+            if (composition is not null)
+                composition.RootDirectory = Path.GetDirectoryName(path);
+            return composition;
+        }
+
+        /// <summary>Turns a file:// URL into a path; other strings are taken as paths.</summary>
+        internal static string GetLocalPath(string url) =>
+            Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.IsFile ? uri.LocalPath : url;
+
+        internal static LOTComposition? FromJson(string json)
         {
             using var data = NSData.FromString(json, NSStringEncoding.UTF8);
             return FromJson(data);
