@@ -13,6 +13,7 @@ namespace Lottie.Maui.Platforms.Android
         private LottieFailureListener? _failureListener;
         private ClickListener? _clickListener;
         private int _loadedAnimationVersion = -1;
+        private bool _updateListenerAttached;
 
         /// <summary>The property mapper; MAUI applies every entry when the handler connects, then on each change.</summary>
         public static readonly PropertyMapper<AnimationView, AnimationViewHandler> PropertyMapper = new(ViewHandler.ViewMapper)
@@ -30,7 +31,11 @@ namespace Lottie.Maui.Platforms.Android
             [nameof(AnimationView.MaxFrame)] = MapMaxFrame,
             [nameof(AnimationView.MinProgress)] = MapMinProgress,
             [nameof(AnimationView.MaxProgress)] = MapMaxProgress,
-            [nameof(AnimationView.EnableMergePathsForKitKatAndAbove)] = MapEnableMergePaths,
+            ["EnableMergePathsForKitKatAndAbove"] = MapEnableMergePaths, // the obsolete property, still mapped
+            [nameof(AnimationView.EnableMergePaths)] = MapEnableMergePaths,
+            [nameof(AnimationView.RenderMode)] = MapRenderMode,
+            [nameof(AnimationView.AsyncUpdates)] = MapAsyncUpdates,
+            [nameof(AnimationView.OnAnimationUpdate)] = MapAnimationUpdate,
             [nameof(AnimationView.Frame)] = MapFrame,
             [nameof(AnimationView.Command)] = MapClickable,
             [nameof(AnimationView.Clicked)] = MapClickable,
@@ -66,6 +71,8 @@ namespace Lottie.Maui.Platforms.Android
             _animatorUpdateListener = new AnimatorUpdateListener
             {
                 OnAnimationUpdateImpl = progress => VirtualView?.InvokeAnimationUpdate(progress),
+                // One JNI call for a primitive float instead of boxing AnimatedValue into a java.lang.Float every frame.
+                ReadProgress = () => PlatformView?.Progress ?? 0f,
             };
             _compositionLoadedListener = new LottieOnCompositionLoadedListener
             {
@@ -86,7 +93,7 @@ namespace Lottie.Maui.Platforms.Android
             };
 
             platformView.AddAnimatorListener(_animatorListener);
-            platformView.AddAnimatorUpdateListener(_animatorUpdateListener);
+            // The per-frame update listener is attached by MapAnimationUpdate, only while OnAnimationUpdate has a handler.
             platformView.AddLottieOnCompositionLoadedListener(_compositionLoadedListener);
             platformView.SetFailureListener(_failureListener);
             // The click listener is attached by MapClickable, only while Clicked or Command is set.
@@ -112,7 +119,8 @@ namespace Lottie.Maui.Platforms.Android
 
             platformView.CancelAnimation();
             if (_animatorListener is not null) platformView.RemoveAnimatorListener(_animatorListener);
-            if (_animatorUpdateListener is not null) platformView.RemoveUpdateListener(_animatorUpdateListener);
+            if (_animatorUpdateListener is not null && _updateListenerAttached) platformView.RemoveUpdateListener(_animatorUpdateListener);
+            _updateListenerAttached = false;
             if (_compositionLoadedListener is not null) platformView.RemoveLottieOnCompositionLoadedListener(_compositionLoadedListener);
             platformView.SetFailureListener(null);
             platformView.SetOnClickListener(null);
@@ -166,6 +174,35 @@ namespace Lottie.Maui.Platforms.Android
         public static void MapRepeat(AnimationViewHandler handler, AnimationView view) =>
             handler.PlatformView?.ConfigureRepeat(view.RepeatMode, view.RepeatCount);
 
+        /// <summary>Attaches the per-frame update listener only while <see cref="AnimationView.OnAnimationUpdate"/> has a handler.</summary>
+        /// <remarks>Every attached listener costs a Java-to-.NET call on each frame, even when nothing listens to the event.</remarks>
+        public static void MapAnimationUpdate(AnimationViewHandler handler, AnimationView view)
+        {
+            if (handler.PlatformView is not { } platformView || handler._animatorUpdateListener is not { } listener) return;
+
+            bool wanted = view.HasAnimationUpdateHandlers;
+            if (wanted == handler._updateListenerAttached) return;
+            if (wanted)
+                platformView.AddAnimatorUpdateListener(listener);
+            else
+                platformView.RemoveUpdateListener(listener);
+            handler._updateListenerAttached = wanted;
+        }
+
+        /// <summary>Applies <see cref="AnimationView.RenderMode"/>.</summary>
+        public static void MapRenderMode(AnimationViewHandler handler, AnimationView view)
+        {
+            if (handler.PlatformView is { } platformView)
+                platformView.RenderMode = view.RenderMode.ToNative();
+        }
+
+        /// <summary>Applies <see cref="AnimationView.AsyncUpdates"/>.</summary>
+        public static void MapAsyncUpdates(AnimationViewHandler handler, AnimationView view)
+        {
+            if (handler.PlatformView is { } platformView)
+                platformView.AsyncUpdates = view.AsyncUpdates.ToNative();
+        }
+
         /// <summary>Applies <see cref="AnimationView.Speed"/>.</summary>
         public static void MapSpeed(AnimationViewHandler handler, AnimationView view)
         {
@@ -213,9 +250,9 @@ namespace Lottie.Maui.Platforms.Android
                 platformView.ImageAssetsFolder = string.IsNullOrEmpty(view.ImageAssetsFolder) ? null : view.ImageAssetsFolder;
         }
 
-        /// <summary>Applies <see cref="AnimationView.EnableMergePathsForKitKatAndAbove"/>.</summary>
+        /// <summary>Applies <see cref="AnimationView.EnableMergePaths"/> (or the older EnableMergePathsForKitKatAndAbove) through lottie-android's feature flag.</summary>
         public static void MapEnableMergePaths(AnimationViewHandler handler, AnimationView view) =>
-            handler.PlatformView?.EnableMergePathsForKitKatAndAbove(view.EnableMergePathsForKitKatAndAbove);
+            handler.PlatformView?.EnableFeatureFlag(LottieFeatureFlag.MergePathsApi19, view.MergePathsEnabled);
 
         /// <summary>Applies <see cref="AnimationView.Frame"/>.</summary>
         public static void MapFrame(AnimationViewHandler handler, AnimationView view)

@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using Com.Airbnb.Lottie;
 
 namespace Lottie.Maui.Platforms.Android
@@ -37,10 +37,21 @@ namespace Lottie.Maui.Platforms.Android
                         lottieAnimationView.SetAnimationFromJson(jsonAnimation);
                     break;
                 case AnimationSource.Stream:
-                    lottieAnimationView.TrySetAnimation(animationView, animationView.Animation);
-                    break;
                 case AnimationSource.EmbeddedResource:
-                    lottieAnimationView.TrySetAnimation(animationView, animationView.GetStreamFromAssembly());
+                    var stream = animationView.AnimationSource == AnimationSource.Stream
+                        ? animationView.OpenAnimationStream()
+                        : animationView.GetStreamFromAssembly();
+                    if (stream is null)
+                    {
+                        if (animationView.Animation is null)
+                            lottieAnimationView.CancelAnimation();
+                        else
+                            animationView.InvokeFailure(new InvalidOperationException($"Lottie could not open the animation ({animationView.AnimationSource})."));
+                        break;
+                    }
+                    // lottie-android reads the stream on a background thread and closes it; with a cache key it reuses
+                    // a cached composition and closes the stream unread.
+                    lottieAnimationView.SetAnimation(stream, animationView.GetCompositionCacheKey());
                     break;
                 default:
                     break;
@@ -70,7 +81,7 @@ namespace Lottie.Maui.Platforms.Android
                     lottieAnimationView.SetAnimation(stringAnimation);
                     break;
                 case Stream streamAnimation:
-                    lottieAnimationView.SetAnimation(streamAnimation, null);
+                    lottieAnimationView.SetAnimation(streamAnimation, animationView.GetCompositionCacheKey());
                     break;
                 case null:
                     lottieAnimationView.CancelAnimation();
@@ -84,22 +95,26 @@ namespace Lottie.Maui.Platforms.Android
         {
             ArgumentNullException.ThrowIfNull(lottieAnimationView);
 
-            switch (repeatMode)
-            {
-                case RepeatMode.Infinite:
-                    // LottieDrawable.Infinite is a repeat *count* (-1), not a repeat mode.
-                    lottieAnimationView.RepeatMode = LottieDrawable.Restart;
-                    lottieAnimationView.RepeatCount = LottieDrawable.Infinite;
-                    break;
-                case RepeatMode.Reverse:
-                    lottieAnimationView.RepeatMode = LottieDrawable.Reverse;
-                    lottieAnimationView.RepeatCount = repeatCount;
-                    break;
-                default:
-                    lottieAnimationView.RepeatMode = LottieDrawable.Restart;
-                    lottieAnimationView.RepeatCount = repeatCount;
-                    break;
-            }
+            // LottieDrawable.Infinite is a repeat *count* (-1), not a repeat mode.
+            var plan = RepeatPlan.From(repeatMode, repeatCount);
+            lottieAnimationView.RepeatMode = plan.Reverse ? LottieDrawable.Reverse : LottieDrawable.Restart;
+            lottieAnimationView.RepeatCount = plan.IsForever ? LottieDrawable.Infinite : plan.Count;
         }
+
+        /// <summary>Converts the MAUI <see cref="global::Lottie.Maui.RenderMode"/> to lottie-android's.</summary>
+        public static Com.Airbnb.Lottie.RenderMode ToNative(this global::Lottie.Maui.RenderMode renderMode) => renderMode switch
+        {
+            global::Lottie.Maui.RenderMode.Hardware => Com.Airbnb.Lottie.RenderMode.Hardware!,
+            global::Lottie.Maui.RenderMode.Software => Com.Airbnb.Lottie.RenderMode.Software!,
+            _ => Com.Airbnb.Lottie.RenderMode.Automatic!,
+        };
+
+        /// <summary>Converts the MAUI <see cref="global::Lottie.Maui.AsyncUpdates"/> to lottie-android's.</summary>
+        public static Com.Airbnb.Lottie.AsyncUpdates ToNative(this global::Lottie.Maui.AsyncUpdates asyncUpdates) => asyncUpdates switch
+        {
+            global::Lottie.Maui.AsyncUpdates.Enabled => Com.Airbnb.Lottie.AsyncUpdates.Enabled!,
+            global::Lottie.Maui.AsyncUpdates.Disabled => Com.Airbnb.Lottie.AsyncUpdates.Disabled!,
+            _ => Com.Airbnb.Lottie.AsyncUpdates.Automatic!,
+        };
     }
 }
