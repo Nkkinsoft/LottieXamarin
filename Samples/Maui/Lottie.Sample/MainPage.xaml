@@ -9,7 +9,8 @@
             <lottie:AnimationView x:Name="Logo"
                                   Animation="LottieLogo1.json"
                                   AnimationSource="AssetOrBundle"
-                                  RepeatMode="Infinite"
+                                  RepeatCount="-1"
+                                  AsyncUpdates="Enabled"
                                   HeightRequest="240"
                                   Clicked="OnLogoClicked"
                                   OnAnimationLoaded="OnAnimationLoaded"
@@ -24,6 +25,8 @@
             <Label Text="Embedded resource, played three times:" />
             <lottie:AnimationView x:Name="Embedded" HeightRequest="160" RepeatMode="Restart" RepeatCount="2"
                                   OnFinishedAnimation="OnEmbeddedFinished" />
+            <Label Text="From a stream factory, back and forth forever:" />
+            <lottie:AnimationView x:Name="Streamed" HeightRequest="160" RepeatMode="Reverse" RepeatCount="-1" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

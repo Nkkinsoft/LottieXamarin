@@ -1,4 +1,4 @@
-﻿using Microsoft.Maui.Hosting;
+using Microsoft.Maui.Hosting;
 
 namespace Lottie.Maui
 {
@@ -7,7 +7,7 @@ namespace Lottie.Maui
     {
         /// <summary>
         /// Registers the native handler for <see cref="AnimationView"/> (lottie-android on Android,
-        /// lottie-ios on iOS). Call it once in <c>MauiProgram.CreateMauiApp</c>:
+        /// lottie-ios on iOS, an empty placeholder on Mac Catalyst and Windows). Call it once in <c>MauiProgram.CreateMauiApp</c>:
         /// <c>builder.UseMauiApp&lt;App&gt;().UseLottie();</c>
         /// </summary>
         public static MauiAppBuilder UseLottie(this MauiAppBuilder builder)
@@ -17,6 +17,9 @@ namespace Lottie.Maui
             builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<AnimationView, Platforms.Android.AnimationViewHandler>());
 #elif IOS
             builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<AnimationView, Platforms.Ios.AnimationViewHandler>());
+#elif MACCATALYST || WINDOWS
+            // Not supported yet: an empty placeholder keeps the app working on these platforms.
+            builder.ConfigureMauiHandlers(handlers => handlers.AddHandler<AnimationView, Platforms.Unsupported.AnimationViewHandler>());
 #endif
             return builder;
         }

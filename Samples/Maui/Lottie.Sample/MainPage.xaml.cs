@@ -5,7 +5,13 @@ public partial class MainPage : ContentPage
     public MainPage()
     {
         InitializeComponent();
-        Embedded.SetAnimationFromEmbeddedResource("LottieLogo1.json", typeof(MainPage).Assembly);
+        Embedded.SetAnimationFromEmbeddedResource<MainPage>("LottieLogo1.json");
+
+        // A factory lets the view open a fresh stream whenever it reloads; the cache key shares the parsed animation.
+        Streamed.SetAnimationFromStream(
+            () => typeof(MainPage).Assembly.GetManifestResourceStream("LottieLogo1.json")
+                ?? throw new InvalidOperationException("LottieLogo1.json is not embedded."),
+            cacheKey: "LottieLogo1");
     }
 
     private void OnAnimationLoaded(object? sender, object composition) =>

@@ -1,14 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net10.0-android;net10.0-ios;net11.0-android;net11.0-ios</TargetFrameworks>
+    <!-- Android and iOS play animations. Mac Catalyst and Windows get an empty placeholder view, so the package installs
+         in a MAUI app made from the default template (it targets all four) instead of failing with NU1202.
+         The plain net10.0/net11.0 targets carry no handler; they let class libraries and unit tests reference the package.
+         The Windows targets can only be built on Windows, like any MAUI Windows target. -->
+    <TargetFrameworks>net10.0;net11.0;net10.0-android;net10.0-ios;net10.0-maccatalyst;net11.0-android;net11.0-ios;net11.0-maccatalyst</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net10.0-windows10.0.19041.0;net11.0-windows10.0.19041.0</TargetFrameworks>
     <UseMaui>true</UseMaui>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">15.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
     <AssemblyName>Lottie.Maui</AssemblyName>
     <RootNamespace>Lottie.Maui</RootNamespace>
     <PackageId>Com.Nkkinsoft.Maui.Lottie</PackageId>
     <Version>2.0.0</Version>
-    <Description>Lottie for .NET MAUI 10 and 11 (community fork): a handler-based AnimationView for Android and iOS. Register it with builder.UseLottie().</Description>
+    <Description>Lottie for .NET MAUI 10 and 11 (community fork): a handler-based AnimationView for Android and iOS. Mac Catalyst and Windows show an empty placeholder. Register it with builder.UseLottie().</Description>
     <PackageTags>lottie;animation;maui;dotnet-maui;android;ios;airbnb;after-effects;bodymovin;dotnet10;dotnet11</PackageTags>
     <!-- Handlers create and release their native listeners in ConnectHandler/DisconnectHandler,
          a lifetime IDisposableAnalyzers cannot follow. -->
@@ -31,6 +39,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Lottie.Maui.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Remove="Platforms\**\*.cs" />
     <None Include="Platforms\**\*.cs" />
     <None Include="readme.txt" Pack="true" PackagePath="\" />
@@ -40,6 +52,11 @@
     <None Remove="Platforms\Android\**\*.cs" />
     <Compile Include="Platforms\Android\**\*.cs" Exclude="Platforms\Android\LottieAndroidComposition.cs" />
     <ProjectReference Include="..\Lottie.Android\Lottie.Android.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+    <None Remove="Platforms\Unsupported\**\*.cs" />
+    <Compile Include="Platforms\Unsupported\**\*.cs" />
   </ItemGroup>
 
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
