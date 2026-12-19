@@ -32,7 +32,7 @@ jobs:
         run: dotnet test tests/Lottie.Maui.Tests/Lottie.Maui.Tests.csproj -c Release --nologo --logger "trx;LogFileName=results.trx" --results-directory artifacts/test-results
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: test-results
           path: artifacts/test-results
@@ -89,7 +89,7 @@ jobs:
           dotnet pack Lottie.Android/Lottie.Android.csproj -c Release -o artifacts/nuget --nologo
           dotnet pack Lottie.iOS/Lottie.iOS.csproj -c Release -o artifacts/nuget --nologo
           dotnet pack Lottie.Maui/Lottie.Maui.csproj -c Release -o artifacts/nuget --nologo
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: nuget-packages
           path: |
