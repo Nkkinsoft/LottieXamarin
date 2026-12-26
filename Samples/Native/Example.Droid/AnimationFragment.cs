@@ -268,7 +268,7 @@ namespace LottieSamples.Droid
                 if (!cancellation.IsCancellationRequested)
                     SetComposition(composition, name);
             }
-            catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+            catch (System.OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
             }
             catch (Exception ex)
