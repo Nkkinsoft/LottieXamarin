@@ -83,7 +83,7 @@ catch (Exception error)
 }
 ```
 
-`LottieCompositionFactory` also has `FromRawResAsync(context, Resource.Raw.x)`, `FromUrlAsync(context, url)`, `FromJsonStringAsync(json, cacheKey)` and `FromJsonInputStreamAsync(stream, cacheKey)` (each takes an optional `CancellationToken`; a cancelled load ends with `OperationCanceledException`). The older `LottieComposition.Factory.FromXxxAsync` methods still work, but that class is deprecated in lottie-android, so calls to it raise CS0618. `LottieAnimationView.SetImageAssetDelegate(Func<LottieImageAsset, Bitmap?>)` supplies images from code, and `LottieAnimationView.SetImageAssetDelegate(Func<LottieImageAsset, Bitmap?>)` supplies images from code. `Transforms/Metadata.xml` leaves out some upstream types (generic value callbacks, keyframe internals, the network package), so the managed API is not a one-to-one copy of lottie-android.
+`LottieCompositionFactory` also has `FromRawResAsync(context, Resource.Raw.x)`, `FromUrlAsync(context, url)`, `FromJsonStringAsync(json, cacheKey)` and `FromJsonInputStreamAsync(stream, cacheKey)` (each takes an optional `CancellationToken`; a cancelled load ends with `OperationCanceledException`). The older `LottieComposition.Factory.FromXxxAsync` methods still work, but that class is deprecated in lottie-android, so calls to it raise CS0618. `LottieAnimationView.SetImageAssetDelegate(Func<LottieImageAsset, Bitmap?>)` supplies images from code. `Transforms/Metadata.xml` leaves out some upstream types (generic value callbacks, keyframe internals, the network package), so the managed API is not a one-to-one copy of lottie-android.
 
 ## iOS binding
 
