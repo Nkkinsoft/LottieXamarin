@@ -144,10 +144,11 @@ namespace Lottie.Maui.Platforms.Ios
             if (handler.PlatformView is { } platformView) platformView.AnimationSpeed = view.Speed;
         }
 
-        /// <summary>Applies <see cref="AnimationView.Progress"/>.</summary>
+        /// <summary>Applies <see cref="AnimationView.Progress"/> once it has been set; it is applied again when the animation loads.</summary>
         public static void MapProgress(AnimationViewHandler handler, AnimationView view)
         {
-            if (handler.PlatformView is { } platformView) platformView.AnimationProgress = view.Progress;
+            if (view.IsSet(AnimationView.ProgressProperty) && handler.PlatformView is { SceneModel: not null } platformView)
+                platformView.AnimationProgress = view.Progress;
         }
 
         /// <summary>Applies <see cref="AnimationView.CacheComposition"/>.</summary>
@@ -156,10 +157,10 @@ namespace Lottie.Maui.Platforms.Ios
             if (handler.PlatformView is { } platformView) platformView.CacheEnable = view.CacheComposition;
         }
 
-        /// <summary>Applies <see cref="AnimationView.Frame"/>.</summary>
+        /// <summary>Applies <see cref="AnimationView.Frame"/> once it has been set; it is applied again when the animation loads.</summary>
         public static void MapFrame(AnimationViewHandler handler, AnimationView view)
         {
-            if (handler.PlatformView is { SceneModel: not null } platformView)
+            if (view.IsSet(AnimationView.FrameProperty) && handler.PlatformView is { SceneModel: not null } platformView)
                 platformView.SetProgressWithFrame(NSNumber.FromInt32(view.Frame));
         }
 
@@ -231,9 +232,9 @@ namespace Lottie.Maui.Platforms.Ios
                         return;
                 }
 
-                if (cacheKey is not null && LOTAnimationCache.SharedCache().AnimationForKey(cacheKey) is { } cached)
+                if (openedStream is null && cacheKey is not null && LOTAnimationCache.SharedCache().AnimationForKey(cacheKey) is { } cached)
                 {
-                    ApplyComposition(view, cached);
+                    ApplyComposition(view, cached); // streams were looked up in the cache before they were opened
                     return;
                 }
 
@@ -292,7 +293,18 @@ namespace Lottie.Maui.Platforms.Ios
 
             view.Duration = (long)(composition.TimeDuration * 1000);
             view.InvokeAnimationLoaded(composition);
-            if (view.AutoPlay || view.IsAnimating) Play();
+            if (view.AutoPlay || view.IsAnimating)
+            {
+                Play();
+                return;
+            }
+
+            // A still frame: Progress or Frame set before the animation loaded (in XAML, say) had no scene to move yet.
+            // Frame wins when both are set, as it is mapped after Progress.
+            if (view.IsSet(AnimationView.FrameProperty))
+                platformView.SetProgressWithFrame(NSNumber.FromInt32(view.Frame));
+            else if (view.IsSet(AnimationView.ProgressProperty))
+                platformView.AnimationProgress = view.Progress;
         }
 
         private void Play()

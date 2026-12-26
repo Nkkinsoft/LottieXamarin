@@ -19,7 +19,7 @@ namespace Lottie.Maui.Platforms.Android
         public static readonly PropertyMapper<AnimationView, AnimationViewHandler> PropertyMapper = new(ViewHandler.ViewMapper)
         {
             [nameof(AnimationView.CacheComposition)] = MapCacheComposition,
-            [nameof(AnimationView.ImageAssetsFolder)] = MapImageAssetsFolder,
+            [nameof(AnimationView.ImageAssetsFolder)] = MapImageAssetsFolderAndReload,
             [nameof(AnimationView.Animation)] = MapAnimation,
             [nameof(AnimationView.AnimationSource)] = MapAnimation,
             [nameof(AnimationView.AutoPlay)] = MapAutoPlay,
@@ -209,10 +209,15 @@ namespace Lottie.Maui.Platforms.Android
             if (handler.PlatformView is { } platformView) platformView.Speed = view.Speed;
         }
 
-        /// <summary>Applies <see cref="AnimationView.Progress"/>.</summary>
+        /// <summary>Applies <see cref="AnimationView.Progress"/> once it has been set.</summary>
+        /// <remarks>
+        /// Progress and <see cref="AnimationView.Frame"/> both move the playhead, and MAUI applies every key when the handler
+        /// connects: applying the unset one too reset a Progress set in XAML to the first frame.
+        /// </remarks>
         public static void MapProgress(AnimationViewHandler handler, AnimationView view)
         {
-            if (handler.PlatformView is { } platformView) platformView.Progress = view.Progress;
+            if (view.IsSet(AnimationView.ProgressProperty) && handler.PlatformView is { } platformView)
+                platformView.Progress = view.Progress;
         }
 
         /// <summary>Applies <see cref="AnimationView.CacheComposition"/>.</summary>
@@ -250,14 +255,23 @@ namespace Lottie.Maui.Platforms.Android
                 platformView.ImageAssetsFolder = string.IsNullOrEmpty(view.ImageAssetsFolder) ? null : view.ImageAssetsFolder;
         }
 
+        /// <summary>Applies <see cref="AnimationView.ImageAssetsFolder"/> and reloads the animation so its images come from the new folder.</summary>
+        /// <remarks>lottie-android reads the folder when it first draws an image, so changing it later had no effect.</remarks>
+        public static void MapImageAssetsFolderAndReload(AnimationViewHandler handler, AnimationView view)
+        {
+            MapImageAssetsFolder(handler, view);
+            MapAnimation(handler, view);
+        }
+
         /// <summary>Applies <see cref="AnimationView.EnableMergePaths"/> (or the older EnableMergePathsForKitKatAndAbove) through lottie-android's feature flag.</summary>
         public static void MapEnableMergePaths(AnimationViewHandler handler, AnimationView view) =>
             handler.PlatformView?.EnableFeatureFlag(LottieFeatureFlag.MergePathsApi19, view.MergePathsEnabled);
 
-        /// <summary>Applies <see cref="AnimationView.Frame"/>.</summary>
+        /// <summary>Applies <see cref="AnimationView.Frame"/> once it has been set (see <see cref="MapProgress"/>).</summary>
         public static void MapFrame(AnimationViewHandler handler, AnimationView view)
         {
-            if (handler.PlatformView is { } platformView) platformView.Frame = view.Frame;
+            if (view.IsSet(AnimationView.FrameProperty) && handler.PlatformView is { } platformView)
+                platformView.Frame = view.Frame;
         }
 
         /// <summary>Makes the view clickable only while <see cref="AnimationView.Clicked"/> or <see cref="AnimationView.Command"/> is set.</summary>
