@@ -57,16 +57,16 @@ namespace LottieSamples.Droid
                 if (result is Uri uri)
                     LoadFile(uri);
             }));
-            ParentFragmentManager.SetFragmentResultListener(AssetRequestKey, this, new AssetResultListener((_, bundle) =>
+            ParentFragmentManager!.SetFragmentResultListener(AssetRequestKey, this, new AssetResultListener((_, bundle) =>
             {
-                if (bundle.GetString(ExtraAnimationName) is { Length: > 0 } assetName)
+                if (bundle?.GetString(ExtraAnimationName) is { Length: > 0 } assetName)
                     LoadAsset(assetName);
             }));
         }
 
-        public override View? OnCreateView(LayoutInflater inflater, ViewGroup? container, Bundle? savedInstanceState)
+        public override View? OnCreateView(LayoutInflater? inflater, ViewGroup? container, Bundle? savedInstanceState)
         {
-            var view = inflater.Inflate(Resource.Layout.fragment_animation, container, false)!;
+            var view = inflater!.Inflate(Resource.Layout.fragment_animation, container, false)!;
 
             var toolbar = view.FindViewById<Toolbar>(Resource.Id.toolbar)!;
             instructionsContainer = view.FindViewById<ViewGroup>(Resource.Id.instructions)!;
@@ -90,9 +90,9 @@ namespace LottieSamples.Droid
             // Scanning a QR code needs a barcode library this sample does not ship, so the button is hidden.
             view.FindViewById<ImageButton>(Resource.Id.qrscan)!.Visibility = ViewStates.Gone;
 
-            ((AppCompatActivity)RequireActivity()).SetSupportActionBar(toolbar);
+            ((AppCompatActivity)RequireActivity()!).SetSupportActionBar(toolbar);
             toolbar.SetNavigationIcon(Resource.Drawable.ic_back);
-            toolbar.NavigationClick += (_, _) => ParentFragmentManager.PopBackStack();
+            toolbar.NavigationClick += (_, _) => ParentFragmentManager!.PopBackStack();
 
             lottieView.AddAnimatorListener(this);
             lottieView.AddAnimatorUpdateListener(this);
@@ -116,11 +116,11 @@ namespace LottieSamples.Droid
             return view;
         }
 
-        public override void OnViewCreated(View view, Bundle? savedInstanceState)
+        public override void OnViewCreated(View? view, Bundle? savedInstanceState)
         {
             base.OnViewCreated(view, savedInstanceState);
             // Replaces HasOptionsMenu/OnCreateOptionsMenu/OnOptionsItemSelected, which AndroidX deprecated.
-            RequireActivity().AddMenuProvider(new AnimationMenu(this), ViewLifecycleOwner, global::AndroidX.Lifecycle.Lifecycle.State.Resumed!);
+            RequireActivity()!.AddMenuProvider(new AnimationMenu(this), ViewLifecycleOwner!, global::AndroidX.Lifecycle.Lifecycle.State.Resumed!);
         }
 
         public override void OnStop()
@@ -184,7 +184,7 @@ namespace LottieSamples.Droid
         private void LoadAssetButton_Click(object? sender, EventArgs e)
         {
             animationView?.CancelAnimation();
-            new ChooseAssetDialogFragment().Show(ParentFragmentManager, "assets");
+            new ChooseAssetDialogFragment().Show(ParentFragmentManager!, "assets");
         }
 
         private void LoadFileButton_Click(object? sender, EventArgs e)
@@ -197,19 +197,19 @@ namespace LottieSamples.Droid
             }
             catch (Android.Content.ActivityNotFoundException)
             {
-                Toast.MakeText(RequireContext(), "Please install a file manager.", ToastLength.Short)?.Show();
+                Toast.MakeText(RequireContext()!, "Please install a file manager.", ToastLength.Short)?.Show();
             }
         }
 
         private void LoadUrlButton_Click(object? sender, EventArgs e)
         {
             animationView?.CancelAnimation();
-            var urlView = new EditText(RequireContext()) { Hint = "https://" };
-            new AlertDialog.Builder(RequireContext())
-                .SetTitle("Enter a URL")
-                .SetView(urlView)
-                .SetPositiveButton("Load", (_, _) => LoadUrl(urlView.Text ?? string.Empty))
-                .SetNegativeButton("Cancel", (_, _) => { })
+            var urlView = new EditText(RequireContext()!) { Hint = "https://" };
+            new AlertDialog.Builder(RequireContext()!)
+                .SetTitle("Enter a URL")!
+                .SetView(urlView)!
+                .SetPositiveButton("Load", (_, _) => LoadUrl(urlView.Text ?? string.Empty))!
+                .SetNegativeButton("Cancel", (_, _) => { })!
                 .Show();
         }
 
@@ -217,7 +217,7 @@ namespace LottieSamples.Droid
         {
             if (animationView is not null)
                 animationView.ImageAssetsFolder = AssetFolders.TryGetValue(assetName, out var folder) ? folder : null;
-            var context = RequireContext();
+            var context = RequireContext()!;
             Load(token => LottieCompositionFactory.FromAssetAsync(context, assetName, token), assetName);
         }
 
@@ -228,7 +228,7 @@ namespace LottieSamples.Droid
             System.IO.Stream? stream;
             try
             {
-                stream = RequireContext().ContentResolver?.OpenInputStream(uri);
+                stream = RequireContext()!.ContentResolver?.OpenInputStream(uri);
             }
             catch (Java.IO.FileNotFoundException ex)
             {
@@ -251,7 +251,7 @@ namespace LottieSamples.Droid
                 return;
             }
             // lottie downloads on its own background thread and caches the result under the URL.
-            var context = RequireContext();
+            var context = RequireContext()!;
             Load(token => LottieCompositionFactory.FromUrlAsync(context, parsed.AbsoluteUri, token), "Network animation");
         }
 
@@ -326,12 +326,12 @@ namespace LottieSamples.Droid
 
         private sealed class AnimationMenu(AnimationFragment owner) : Java.Lang.Object, IMenuProvider
         {
-            public void OnCreateMenu(IMenu menu, MenuInflater menuInflater) =>
-                menuInflater.Inflate(Resource.Menu.fragment_animation, menu);
+            public void OnCreateMenu(IMenu? menu, MenuInflater? menuInflater) =>
+                menuInflater?.Inflate(Resource.Menu.fragment_animation, menu);
 
-            public bool OnMenuItemSelected(IMenuItem menuItem)
+            public bool OnMenuItemSelected(IMenuItem? menuItem)
             {
-                if (owner.animationView is not { } view) return false;
+                if (menuItem is null || owner.animationView is not { } view) return false;
                 if (menuItem.IsCheckable)
                     menuItem.SetChecked(!menuItem.IsChecked);
 
@@ -357,9 +357,9 @@ namespace LottieSamples.Droid
             public void OnActivityResult(Java.Lang.Object? result) => onResult(result);
         }
 
-        private sealed class AssetResultListener(Action<string, Bundle> onResult) : Java.Lang.Object, IFragmentResultListener
+        private sealed class AssetResultListener(Action<string?, Bundle?> onResult) : Java.Lang.Object, IFragmentResultListener
         {
-            public void OnFragmentResult(string requestKey, Bundle result) => onResult(requestKey, result);
+            public void OnFragmentResult(string? requestKey, Bundle? result) => onResult(requestKey, result);
         }
     }
 }

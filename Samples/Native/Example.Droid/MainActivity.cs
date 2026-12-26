@@ -16,8 +16,8 @@ namespace LottieSamples.Droid
 
             if (savedInstanceState is null)
             {
-                SupportFragmentManager.BeginTransaction()
-                    .Replace(Resource.Id.content_1, new ListFragment())
+                SupportFragmentManager!.BeginTransaction()!
+                    .Replace(Resource.Id.content_1, new ListFragment())!
                     .Commit();
             }
         }

@@ -12,9 +12,9 @@ namespace LottieSamples.Droid
         private readonly FileAdapter adapter = new();
         private LottieAnimationView? animationView;
 
-        public override View? OnCreateView(LayoutInflater inflater, ViewGroup? container, Bundle? savedInstanceState)
+        public override View? OnCreateView(LayoutInflater? inflater, ViewGroup? container, Bundle? savedInstanceState)
         {
-            var view = inflater.Inflate(Resource.Layout.fragment_list, container, false)!;
+            var view = inflater!.Inflate(Resource.Layout.fragment_list, container, false)!;
 
             animationView = view.FindViewById<LottieAnimationView>(Resource.Id.animation_view);
             view.FindViewById<RecyclerView>(Resource.Id.recycler_view)!.SetAdapter(adapter);
@@ -51,18 +51,18 @@ namespace LottieSamples.Droid
                     ShowFragment(new AnimationFragment());
                     break;
                 case FileAdapter.TagTypography:
-                    StartActivity(new Intent(RequireContext(), typeof(FontActivity)));
+                    StartActivity(new Intent(RequireContext()!, typeof(FontActivity)));
                     break;
             }
         }
 
         private void ShowFragment(Fragment fragment)
         {
-            ParentFragmentManager.BeginTransaction()
-                .AddToBackStack(null)
-                .SetCustomAnimations(Resource.Animation.slide_in_right, Resource.Animation.hold, Resource.Animation.hold, Resource.Animation.slide_out_right)
-                .Remove(this)
-                .Replace(Resource.Id.content_2, fragment)
+            ParentFragmentManager!.BeginTransaction()!
+                .AddToBackStack(null)!
+                .SetCustomAnimations(Resource.Animation.slide_in_right, Resource.Animation.hold, Resource.Animation.hold, Resource.Animation.slide_out_right)!
+                .Remove(this)!
+                .Replace(Resource.Id.content_2, fragment)!
                 .Commit();
         }
 

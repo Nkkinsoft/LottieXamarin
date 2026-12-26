@@ -9,13 +9,13 @@ namespace LottieSamples.Droid
     /// <summary>Lists the JSON animations in the app's assets and returns the picked one as a fragment result.</summary>
     public class ChooseAssetDialogFragment : DialogFragment
     {
-        public override View? OnCreateView(LayoutInflater inflater, ViewGroup? container, Bundle? savedInstanceState)
+        public override View? OnCreateView(LayoutInflater? inflater, ViewGroup? container, Bundle? savedInstanceState)
         {
-            var view = inflater.Inflate(Resource.Layout.fragment_choose_asset, container, false)!;
+            var view = inflater!.Inflate(Resource.Layout.fragment_choose_asset, container, false)!;
             Dialog?.SetTitle("Choose an Asset");
 
             // The asset list is read once, not again each time the dialog starts.
-            var adapter = new AssetsAdapter(AssetUtils.GetJsonAssets(RequireContext(), string.Empty));
+            var adapter = new AssetsAdapter(AssetUtils.GetJsonAssets(RequireContext()!, string.Empty));
             adapter.ItemClick += Adapter_ItemClick;
             view.FindViewById<RecyclerView>(Resource.Id.recycler_view)!.SetAdapter(adapter);
             return view;
@@ -32,7 +32,7 @@ namespace LottieSamples.Droid
             // Replaces TargetFragment.OnActivityResult, which AndroidX deprecated.
             var result = new Bundle();
             result.PutString(AnimationFragment.ExtraAnimationName, fileName);
-            ParentFragmentManager.SetFragmentResult(AnimationFragment.AssetRequestKey, result);
+            ParentFragmentManager!.SetFragmentResult(AnimationFragment.AssetRequestKey, result);
             Dismiss();
         }
 
