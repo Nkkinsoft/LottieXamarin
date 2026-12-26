@@ -23,8 +23,10 @@ namespace Lottie.Maui.Platforms.Android
                     {
                         if (Uri.TryCreate(stringAnimation, UriKind.Absolute, out var uri) && uri.IsFile)
                         {
-                            using var fileStream = File.OpenRead(uri.LocalPath);
-                            lottieAnimationView.SetAnimation(fileStream, stringAnimation);
+                            // lottie-android reads the stream on a background thread and closes it itself. A `using` here
+                            // closed it as soon as SetAnimation returned, before the read, so local files failed to load.
+                            var fileStream = File.OpenRead(uri.LocalPath);
+                            lottieAnimationView.SetAnimation(fileStream, animationView.CacheComposition ? uri.AbsoluteUri : null);
                         }
                         else
                         {
