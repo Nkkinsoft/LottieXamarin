@@ -27,6 +27,8 @@
                                   OnFinishedAnimation="OnEmbeddedFinished" />
             <Label Text="From a stream factory, back and forth forever:" />
             <lottie:AnimationView x:Name="Streamed" HeightRequest="160" RepeatMode="Reverse" RepeatCount="-1" />
+            <Label Text="A still frame, halfway through:" />
+            <lottie:AnimationView Animation="LottieLogo1.json" AutoPlay="False" Progress="0.5" HeightRequest="160" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

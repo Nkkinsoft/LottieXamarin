@@ -1,121 +1,96 @@
-﻿
-using System;
-
 using Android.Content;
 using Android.OS;
 using Android.Views;
-using AndroidX.Fragment.App;
-using Fragment = AndroidX.Fragment.App.Fragment;
 using AndroidX.RecyclerView.Widget;
 using Com.Airbnb.Lottie;
+using Fragment = AndroidX.Fragment.App.Fragment;
 
 namespace LottieSamples.Droid
 {
     public class ListFragment : Fragment
     {
-        private RecyclerView recyclerView;
-        private LottieAnimationView animationView;
+        private readonly FileAdapter adapter = new();
+        private LottieAnimationView? animationView;
 
-        private readonly FileAdapter adapter = new FileAdapter();
-
-        public override View OnCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState)
+        public override View? OnCreateView(LayoutInflater inflater, ViewGroup? container, Bundle? savedInstanceState)
         {
-            var view = inflater.Inflate(Resource.Layout.fragment_list, container, false);
+            var view = inflater.Inflate(Resource.Layout.fragment_list, container, false)!;
 
-            this.recyclerView = view.FindViewById<RecyclerView>(Resource.Id.recycler_view);
-            this.animationView = view.FindViewById<LottieAnimationView>(Resource.Id.animation_view);
-
-            this.recyclerView.SetAdapter(adapter);
+            animationView = view.FindViewById<LottieAnimationView>(Resource.Id.animation_view);
+            view.FindViewById<RecyclerView>(Resource.Id.recycler_view)!.SetAdapter(adapter);
             adapter.ItemClick += Adapter_ItemClick;
 
             return view;
         }
 
+        public override void OnDestroyView()
+        {
+            adapter.ItemClick -= Adapter_ItemClick; // the adapter outlives the view: do not keep the old view's handler
+            base.OnDestroyView();
+        }
+
         public override void OnStart()
         {
             base.OnStart();
-            this.animationView.Progress = 0f;
-            this.animationView.PlayAnimation();
+            if (animationView is null) return;
+            animationView.Progress = 0f;
+            animationView.PlayAnimation();
         }
 
         public override void OnStop()
         {
             base.OnStop();
-            this.animationView.CancelAnimation();
+            animationView?.CancelAnimation();
         }
 
-        private void Adapter_ItemClick(object sender, string e)
+        private void Adapter_ItemClick(object? sender, string tag)
         {
-            if (FileAdapter.TagViewer.Equals(e))
+            switch (tag)
             {
-                ShowFragment(new AnimationFragment());
-            }
-            else if (FileAdapter.TagTypography.Equals(e))
-            {
-                this.StartActivity(new Intent(this.Context, typeof(FontActivity)));
+                case FileAdapter.TagViewer:
+                    ShowFragment(new AnimationFragment());
+                    break;
+                case FileAdapter.TagTypography:
+                    StartActivity(new Intent(RequireContext(), typeof(FontActivity)));
+                    break;
             }
         }
 
         private void ShowFragment(Fragment fragment)
         {
-            FragmentManager.BeginTransaction()
-                           .AddToBackStack(null)
-                           .SetCustomAnimations(Resource.Animation.slide_in_right, Resource.Animation.hold, Resource.Animation.hold, Resource.Animation.slide_out_right)
-                           .Remove(this)
-                           .Replace(Resource.Id.content_2, fragment)
-                           .Commit();
+            ParentFragmentManager.BeginTransaction()
+                .AddToBackStack(null)
+                .SetCustomAnimations(Resource.Animation.slide_in_right, Resource.Animation.hold, Resource.Animation.hold, Resource.Animation.slide_out_right)
+                .Remove(this)
+                .Replace(Resource.Id.content_2, fragment)
+                .Commit();
         }
 
-
-
-
-        private class FileAdapter : RecyclerView.Adapter
+        private sealed class FileAdapter : RecyclerView.Adapter
         {
             public const string TagViewer = "viewer";
             public const string TagTypography = "typography";
-            public const string TagAppIntro = "app_intro";
 
-            public event EventHandler<string> ItemClick;
+            private static readonly (string Title, string Tag)[] Items =
+            [
+                ("Animation Viewer", TagViewer),
+                ("Animated Typography", TagTypography),
+            ];
+
+            public event EventHandler<string>? ItemClick;
+
+            public override int ItemCount => Items.Length;
 
             public override RecyclerView.ViewHolder OnCreateViewHolder(ViewGroup parent, int viewType)
             {
-                var view = LayoutInflater.From(parent.Context).Inflate(Resource.Layout.view_holder_file, parent, false);
-                return new StringViewHolder(view, OnClick);
+                var view = LayoutInflater.From(parent.Context)!.Inflate(Resource.Layout.view_holder_file, parent, false)!;
+                return new StringViewHolder(view, tag => ItemClick?.Invoke(this, tag));
             }
 
             public override void OnBindViewHolder(RecyclerView.ViewHolder holder, int position)
             {
-
-                var vh = holder as StringViewHolder;
-
-                switch (position)
-                {
-                    case 0:
-                        vh.Bind("Animation Viewer", TagViewer);
-                        break;
-                    case 1:
-                        vh.Bind("Animated Typography", TagTypography);
-                        break;
-                    case 2:
-                        vh.Bind("Animated App Tutorial", TagAppIntro);
-                        break;
-                    default:
-                        break;
-                }
-            }
-
-            public override int ItemCount
-            {
-                get
-                {
-                    return 2;
-                }
-            }
-
-            private void OnClick(string tag)
-            {
-                if (ItemClick != null)
-                    ItemClick(this, tag);
+                var (title, tag) = Items[position];
+                ((StringViewHolder)holder).Bind(title, tag);
             }
         }
     }

@@ -1,459 +1,365 @@
-﻿
-using System;
-using System.Collections.Generic;
-using Android.Animation;
-using Android.Content;
-using Android.Database;
+﻿using Android.Animation;
 using Android.OS;
 using Android.Util;
 using Android.Views;
 using Android.Widget;
+using AndroidX.Activity.Result;
+using AndroidX.Activity.Result.Contract;
 using AndroidX.AppCompat.App;
 using AndroidX.AppCompat.Widget;
+using AndroidX.Core.View;
 using AndroidX.Fragment.App;
 using Com.Airbnb.Lottie;
 using Google.Android.Material.Snackbar;
-using Square.OkHttp3;
-using Toolbar = AndroidX.AppCompat.Widget.Toolbar;
 using AlertDialog = AndroidX.AppCompat.App.AlertDialog;
-using DialogFragment = AndroidX.Fragment.App.DialogFragment;
 using Fragment = AndroidX.Fragment.App.Fragment;
+using Toolbar = AndroidX.AppCompat.Widget.Toolbar;
 using Uri = Android.Net.Uri;
 
 namespace LottieSamples.Droid
 {
+    /// <summary>
+    /// Plays an animation picked from the app's assets, a JSON file on the device or a URL, with play, restart, loop,
+    /// scale and render-mode controls. Loads go through LottieCompositionFactory's task-based methods, which report
+    /// failures instead of never calling back.
+    /// </summary>
     public class AnimationFragment : Fragment, Animator.IAnimatorListener, ValueAnimator.IAnimatorUpdateListener
     {
-        private const int RcAsset = 1337;
-        private const int RcFile = 1338;
-        private const int RcUrl = 1339;
         public const string ExtraAnimationName = "animation_name";
-        private readonly IDictionary<string, string> assetFolders = new Dictionary<string, string>()
-        {
-            {"WeAccept.json", "Images/WeAccept"}
-        };
+        public const string AssetRequestKey = "choose_asset";
         private const float ScaleSliderFactor = 50f;
 
-
-        private OkHttpClient client;
-
-        private Toolbar toolbar;
-        private ViewGroup instructionsContainer;
-        private ViewGroup animationContainer;
-        private LottieAnimationView animationView;
-        private AppCompatSeekBar seekBar;
-        private AppCompatSeekBar scaleSeekBar;
-        private TextView scaleTextView;
-        private ImageButton invertButton;
-        private ImageButton playButton;
-
-        private ImageButton loopButton;
-        private TextView animationNameView;
-        private ViewGroup qrcodeOverlay;
-
-        public override View OnCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState)
+        private static readonly Dictionary<string, string> AssetFolders = new(StringComparer.Ordinal)
         {
-            var view = inflater.Inflate(Resource.Layout.fragment_animation, container, false);
+            ["WeAccept.json"] = "Images/WeAccept",
+        };
 
-            this.toolbar = view.FindViewById<Toolbar>(Resource.Id.toolbar);
-            this.instructionsContainer = view.FindViewById<ViewGroup>(Resource.Id.instructions);
-            this.animationContainer = view.FindViewById<ViewGroup>(Resource.Id.animation_container);
-            this.animationView = view.FindViewById<LottieAnimationView>(Resource.Id.animation_view);
-            this.seekBar = view.FindViewById<AppCompatSeekBar>(Resource.Id.seek_bar);
-            this.invertButton = view.FindViewById<ImageButton>(Resource.Id.invert_colors);
-            this.playButton = view.FindViewById<ImageButton>(Resource.Id.play_button);
+        private ViewGroup? instructionsContainer;
+        private ViewGroup? animationContainer;
+        private LottieAnimationView? animationView;
+        private AppCompatSeekBar? seekBar;
+        private AppCompatSeekBar? scaleSeekBar;
+        private TextView? scaleTextView;
+        private ImageButton? invertButton;
+        private ImageButton? playButton;
+        private ImageButton? loopButton;
+        private TextView? animationNameView;
+        private ActivityResultLauncher? openFileLauncher;
+        private CancellationTokenSource? loadCancellation;
 
-            this.scaleSeekBar = view.FindViewById<AppCompatSeekBar>(Resource.Id.scale_seek_bar);
-            this.scaleTextView = view.FindViewById<TextView>(Resource.Id.scale_text);
+        public override void OnCreate(Bundle? savedInstanceState)
+        {
+            base.OnCreate(savedInstanceState);
 
-            this.loopButton = view.FindViewById<ImageButton>(Resource.Id.loop);
-            this.animationNameView = view.FindViewById<TextView>(Resource.Id.animation_name);
+            // Replaces StartActivityForResult/OnActivityResult and SetTargetFragment, which AndroidX deprecated.
+            openFileLauncher = RegisterForActivityResult(new ActivityResultContracts.GetContent(), new ResultCallback(result =>
+            {
+                if (result is Uri uri)
+                    LoadFile(uri);
+            }));
+            ParentFragmentManager.SetFragmentResultListener(AssetRequestKey, this, new AssetResultListener((_, bundle) =>
+            {
+                if (bundle.GetString(ExtraAnimationName) is { Length: > 0 } assetName)
+                    LoadAsset(assetName);
+            }));
+        }
 
-            var restartButton = view.FindViewById<ImageButton>(Resource.Id.restart);
-            var loadAssetButton = view.FindViewById<ImageButton>(Resource.Id.load_asset);
-            var qrscanButton = view.FindViewById<ImageButton>(Resource.Id.qrscan);
-            var loadFieButton = view.FindViewById<ImageButton>(Resource.Id.load_file);
-            var loadUrlButton = view.FindViewById<ImageButton>(Resource.Id.load_url);
+        public override View? OnCreateView(LayoutInflater inflater, ViewGroup? container, Bundle? savedInstanceState)
+        {
+            var view = inflater.Inflate(Resource.Layout.fragment_animation, container, false)!;
+
+            var toolbar = view.FindViewById<Toolbar>(Resource.Id.toolbar)!;
+            instructionsContainer = view.FindViewById<ViewGroup>(Resource.Id.instructions)!;
+            animationContainer = view.FindViewById<ViewGroup>(Resource.Id.animation_container)!;
+            var lottieView = animationView = view.FindViewById<LottieAnimationView>(Resource.Id.animation_view)!;
+            seekBar = view.FindViewById<AppCompatSeekBar>(Resource.Id.seek_bar)!;
+            invertButton = view.FindViewById<ImageButton>(Resource.Id.invert_colors)!;
+            playButton = view.FindViewById<ImageButton>(Resource.Id.play_button)!;
+            var scaleBar = scaleSeekBar = view.FindViewById<AppCompatSeekBar>(Resource.Id.scale_seek_bar)!;
+            var scaleText = scaleTextView = view.FindViewById<TextView>(Resource.Id.scale_text)!;
+            loopButton = view.FindViewById<ImageButton>(Resource.Id.loop)!;
+            animationNameView = view.FindViewById<TextView>(Resource.Id.animation_name)!;
 
             playButton.Click += PlayButton_Click;
-            restartButton.Click += RestartButton_Click;
+            view.FindViewById<ImageButton>(Resource.Id.restart)!.Click += RestartButton_Click;
             loopButton.Click += LoopButton_Click;
             invertButton.Click += InvertButton_Click;
-            loadAssetButton.Click += LoadAssetButton_Click;
-            loadFieButton.Click += LoadFileButton_Click;
-            loadUrlButton.Click += LoadUrlButton_Click;
-            qrscanButton.Click += QRScanButton_Click;
+            view.FindViewById<ImageButton>(Resource.Id.load_asset)!.Click += LoadAssetButton_Click;
+            view.FindViewById<ImageButton>(Resource.Id.load_file)!.Click += LoadFileButton_Click;
+            view.FindViewById<ImageButton>(Resource.Id.load_url)!.Click += LoadUrlButton_Click;
+            // Scanning a QR code needs a barcode library this sample does not ship, so the button is hidden.
+            view.FindViewById<ImageButton>(Resource.Id.qrscan)!.Visibility = ViewStates.Gone;
 
-            (this.Activity as AppCompatActivity).SetSupportActionBar(toolbar);
+            ((AppCompatActivity)RequireActivity()).SetSupportActionBar(toolbar);
             toolbar.SetNavigationIcon(Resource.Drawable.ic_back);
-            toolbar.NavigationClick += (sender, e) => FragmentManager.PopBackStack();
+            toolbar.NavigationClick += (_, _) => ParentFragmentManager.PopBackStack();
 
-            this.HasOptionsMenu = true;
-            PostUpdatePlayButtonText();
-            LoopButton_Click(null, EventArgs.Empty);
+            lottieView.AddAnimatorListener(this);
+            lottieView.AddAnimatorUpdateListener(this);
+            SetLooping(true);
+            PostUpdatePlayButton();
 
-            this.animationView.AddAnimatorListener(this);
-            this.animationView.AddAnimatorUpdateListener(this);
-
-            this.seekBar.ProgressChanged += (sender, e) =>
+            seekBar.ProgressChanged += (_, e) =>
             {
-                if (!animationView.IsAnimating)
-                {
-                    animationView.Progress = e.Progress / 100f;
-                }
+                if (e.FromUser && !lottieView.IsAnimating)
+                    lottieView.Progress = e.Progress / 100f;
             };
 
-            this.scaleSeekBar.ProgressChanged += (sender, e) =>
+            scaleBar.ProgressChanged += (_, e) =>
             {
                 float scale = e.Progress / ScaleSliderFactor;
-                this.animationView.ScaleX = scale;
-                this.animationView.ScaleY = scale;
-                this.scaleTextView.Text = string.Format("{0:0.00}", scale);
+                lottieView.ScaleX = scale;
+                lottieView.ScaleY = scale;
+                scaleText.Text = FormatScale(scale);
             };
 
             return view;
         }
 
+        public override void OnViewCreated(View view, Bundle? savedInstanceState)
+        {
+            base.OnViewCreated(view, savedInstanceState);
+            // Replaces HasOptionsMenu/OnCreateOptionsMenu/OnOptionsItemSelected, which AndroidX deprecated.
+            RequireActivity().AddMenuProvider(new AnimationMenu(this), ViewLifecycleOwner, global::AndroidX.Lifecycle.Lifecycle.State.Resumed!);
+        }
+
         public override void OnStop()
         {
-            this.animationView.CancelAnimation();
+            animationView?.CancelAnimation();
             base.OnStop();
         }
 
-        public override void OnCreateOptionsMenu(IMenu menu, MenuInflater inflater)
+        public override void OnDestroyView()
         {
-            inflater.Inflate(Resource.Menu.fragment_animation, menu);
+            loadCancellation?.Cancel();
+            loadCancellation?.Dispose();
+            loadCancellation = null;
+            animationView?.RemoveAnimatorListener(this);
+            animationView?.RemoveUpdateListener(this);
+            base.OnDestroyView();
         }
 
-        public override bool OnOptionsItemSelected(IMenuItem item)
+        private void PlayButton_Click(object? sender, EventArgs e)
         {
-            if (item.IsCheckable)
+            if (animationView is not { } view) return;
+            if (view.IsAnimating)
             {
-                item.SetChecked(!item.IsChecked);
-            }
-
-            if (item.ItemId == Resource.Id.hardware_acceleration)
-            {
-                this.animationView.RenderMode = item.IsChecked ? RenderMode.Hardware : RenderMode.Software;
-                return true;
-            }
-
-            if (item.ItemId == Resource.Id.merge_paths)
-            {
-                this.animationView.EnableMergePathsForKitKatAndAbove(item.IsChecked);
-                return true;
-            }
-
-            return base.OnOptionsItemSelected(item);
-        }
-
-        public override void OnActivityResult(int requestCode, int resultCode, Intent data)
-        {
-            if (resultCode != (int)Android.App.Result.Ok)
-                return;
-
-            switch (requestCode)
-            {
-                case RcAsset:
-                    var assetName = data.GetStringExtra(ExtraAnimationName);
-                    string assetFolder = null;
-                    assetFolders.TryGetValue(assetName, out assetFolder);
-                    animationView.ImageAssetsFolder = assetFolder;
-                    LottieComposition.Factory.FromAssetFileName(this.Context, assetName, (composition) =>
-                    {
-                        SetComposition(composition, assetName);
-                    });
-                    break;
-
-                case RcFile:
-                    var uri = data.Data;
-                    try
-                    {
-                        var path = GetPath(uri);
-
-                    }
-                    catch (Exception ex)
-                    {
-                        OnLoadError();
-                    }
-                    break;
-
-                default:
-                    break;
-            }
-        }
-
-        private void PlayButton_Click(object sender, EventArgs e)
-        {
-            if (animationView.IsAnimating)
-            {
-                animationView.PauseAnimation();
-                PostUpdatePlayButtonText();
+                view.PauseAnimation();
             }
             else
             {
-                if (animationView.Progress == 1f)
-                {
-                    animationView.Progress = 0f;
-                }
-                animationView.ResumeAnimation();
-                PostUpdatePlayButtonText();
+                if (view.Progress >= 1f)
+                    view.Progress = 0f;
+                view.ResumeAnimation();
             }
+            PostUpdatePlayButton();
         }
 
-        private void RestartButton_Click(object sender, EventArgs e)
+        private void RestartButton_Click(object? sender, EventArgs e)
         {
-            var restart = animationView.IsAnimating;
-            animationView.CancelAnimation();
-            animationView.Progress = 0f;
+            if (animationView is not { } view) return;
+            bool restart = view.IsAnimating;
+            view.CancelAnimation();
+            view.Progress = 0f;
             if (restart)
-            {
-                animationView.PlayAnimation();
-            }
+                view.PlayAnimation();
         }
 
-        private void LoopButton_Click(object sender, EventArgs e)
+        private void LoopButton_Click(object? sender, EventArgs e) => SetLooping(loopButton is { Activated: false });
+
+        private void SetLooping(bool loop)
         {
-            loopButton.Activated = !loopButton.Activated;
-            animationView.Loop(loopButton.Activated);
+            if (loopButton is not null) loopButton.Activated = loop;
+            // LottieAnimationView.Loop(bool) is deprecated: a repeat count of Infinite (-1) loops.
+            if (animationView is not null) animationView.RepeatCount = loop ? LottieDrawable.Infinite : 0;
         }
 
-        private void InvertButton_Click(object sender, EventArgs e)
+        private void InvertButton_Click(object? sender, EventArgs e)
         {
+            if (animationContainer is null || invertButton is null) return;
             animationContainer.Activated = !animationContainer.Activated;
             invertButton.Activated = animationContainer.Activated;
         }
 
-        private void LoadAssetButton_Click(object sender, EventArgs e)
+        private void LoadAssetButton_Click(object? sender, EventArgs e)
         {
-            animationView.CancelAnimation();
-            DialogFragment assetFragment = new ChooseAssetDialogFragment();
-            assetFragment.SetTargetFragment(this, RcAsset);
-            assetFragment.Show(this.FragmentManager, "assets");
+            animationView?.CancelAnimation();
+            new ChooseAssetDialogFragment().Show(ParentFragmentManager, "assets");
         }
 
-        private void LoadFileButton_Click(object sender, EventArgs e)
+        private void LoadFileButton_Click(object? sender, EventArgs e)
         {
-            animationView.CancelAnimation();
-            var intent = new Intent(Intent.ActionGetContent);
-            intent.SetType("*/*.json");
-            intent.AddCategory(Intent.CategoryOpenable);
-
+            animationView?.CancelAnimation();
             try
             {
-                StartActivityForResult(Intent.CreateChooser(intent, "Select a JSON file"), RcFile);
+                // The old filter "*/*.json" is not a MIME type. File pickers list JSON as application/json or octet-stream.
+                openFileLauncher?.Launch(new Java.Lang.String("*/*"));
             }
-            catch (ActivityNotFoundException ex)
+            catch (Android.Content.ActivityNotFoundException)
             {
-                Toast.MakeText(this.Context, "Please install a File Manager.", ToastLength.Short).Show();
+                Toast.MakeText(RequireContext(), "Please install a file manager.", ToastLength.Short)?.Show();
             }
         }
 
-
-        private void LoadUrlButton_Click(object sender, EventArgs e)
+        private void LoadUrlButton_Click(object? sender, EventArgs e)
         {
-            animationView.CancelAnimation();
-            var urlView = new EditText(this.Context);
-            new AlertDialog.Builder(this.Context)
-                           .SetTitle("Enter a URL")
-                           .SetView(urlView)
-                           .SetPositiveButton("Load", (dialog, ev) =>
-                           {
-                               LoadUrl(urlView.Text);
-
-                           })
-                           .SetNegativeButton("Cancel", (dialog, ev) =>
-                           {
-                               ((AlertDialog)dialog).Dismiss();
-
-                           })
-                           .Show();
+            animationView?.CancelAnimation();
+            var urlView = new EditText(RequireContext()) { Hint = "https://" };
+            new AlertDialog.Builder(RequireContext())
+                .SetTitle("Enter a URL")
+                .SetView(urlView)
+                .SetPositiveButton("Load", (_, _) => LoadUrl(urlView.Text ?? string.Empty))
+                .SetNegativeButton("Cancel", (_, _) => { })
+                .Show();
         }
 
-        private async void QRScanButton_Click(object sender, EventArgs e)
+        private void LoadAsset(string assetName)
         {
-            //MobileBarcodeScanner.Initialize(this.Activity.Application);
-
-            //var options = new ZXing.Mobile.MobileBarcodeScanningOptions();
-            //options.PossibleFormats = new List<ZXing.BarcodeFormat>() {
-            //    ZXing.BarcodeFormat.QR_CODE
-            //};
-
-            //var scanner = new ZXing.Mobile.MobileBarcodeScanner();
-            //scanner.AutoFocus();
-            //scanner.UseCustomOverlay = true;
-            //scanner.CustomOverlay = GetQRCodeCustomOverlay();
-
-            //var result = await scanner.Scan(options);
-            //if (result != null)
-            //    LoadUrl(result.Text);
+            if (animationView is not null)
+                animationView.ImageAssetsFolder = AssetFolders.TryGetValue(assetName, out var folder) ? folder : null;
+            var context = RequireContext();
+            Load(token => LottieCompositionFactory.FromAssetAsync(context, assetName, token), assetName);
         }
 
-        private ViewGroup GetQRCodeCustomOverlay()
+        private void LoadFile(Uri uri)
         {
-            if (this.qrcodeOverlay != null)
-                return this.qrcodeOverlay;
-
-            this.qrcodeOverlay = new RelativeLayout(this.Activity);
-
-            var title = new TextView(this.Activity);
-            title.SetTextColor(Android.Graphics.Color.White);
-            title.SetText(Resource.String.scan_prompt);
-            var tl = new RelativeLayout.LayoutParams(
-                ViewGroup.LayoutParams.WrapContent,
-                ViewGroup.LayoutParams.WrapContent);
-            tl.TopMargin = (int)TypedValue.ApplyDimension(ComplexUnitType.Dip, 80, Context.Resources.DisplayMetrics);
-            tl.AddRule(LayoutRules.CenterHorizontal);
-
-            title.LayoutParameters = tl;
-
-            this.qrcodeOverlay.AddView(title);
-
-            var pixel = (int)TypedValue.ApplyDimension(ComplexUnitType.Dip, 200, Context.Resources.DisplayMetrics);
-            var lp = new RelativeLayout.LayoutParams(pixel, pixel);
-            lp.AddRule(LayoutRules.CenterInParent);
-
-            var img = new AppCompatImageView(this.Activity);
-            img.SetImageResource(Resource.Drawable.ic_qr_overlay);
-            img.LayoutParameters = lp;
-
-            this.qrcodeOverlay.AddView(img);
-
-            return this.qrcodeOverlay;
-        }
-
-        #region Animator.IAnimatorListener
-        public void OnAnimationCancel(Animator animation)
-        {
-            PostUpdatePlayButtonText();
-        }
-
-        public void OnAnimationEnd(Animator animation)
-        {
-            PostUpdatePlayButtonText();
-        }
-
-        public void OnAnimationRepeat(Animator animation)
-        {
-
-        }
-
-        public void OnAnimationStart(Animator animation)
-        {
-
-        }
-        #endregion
-
-        #region ValueAnimator.IAnimatorUpdateListener
-        public void OnAnimationUpdate(ValueAnimator animation)
-        {
-            this.seekBar.Progress = (int)(animation.AnimatedFraction * 100);
-        }
-        #endregion
-
-
-        private string GetPath(Uri uri)
-        {
-            if ("content".Equals(uri.Scheme, StringComparison.InvariantCultureIgnoreCase))
+            // Read through the ContentResolver: the old "_data" column lookup finds nothing on Android 10 and later,
+            // and the old code never loaded the path it found.
+            System.IO.Stream? stream;
+            try
             {
-                string[] projection = { "_data" };
-                ICursor cursor = null;
-
-                try
-                {
-                    cursor = Context.ContentResolver.Query(uri, projection, null, null, null);
-                    var column_index = cursor.GetColumnIndexOrThrow("_data");
-                    if (cursor.MoveToFirst())
-                    {
-                        return cursor.GetString(column_index);
-                    }
-                }
-                catch (Exception e)
-                {
-
-                }
-                finally
-                {
-                    if (cursor != null)
-                    {
-                        cursor.Close();
-                    }
-                }
+                stream = RequireContext().ContentResolver?.OpenInputStream(uri);
             }
-            else if ("file".Equals(uri.Scheme, StringComparison.InvariantCultureIgnoreCase))
+            catch (Java.IO.FileNotFoundException ex)
             {
-                return uri.Path;
+                OnLoadError(ex);
+                return;
             }
-
-            return null;
+            if (stream is null)
+            {
+                OnLoadError(null);
+                return;
+            }
+            Load(token => LottieCompositionFactory.FromJsonInputStreamAsync(stream, uri.ToString(), token), uri.LastPathSegment ?? "File");
         }
 
         private void LoadUrl(string url)
         {
-            Request request;
+            if (!System.Uri.TryCreate(url.Trim(), UriKind.Absolute, out var parsed) || (parsed.Scheme != "https" && parsed.Scheme != "http"))
+            {
+                OnLoadError(null);
+                return;
+            }
+            // lottie downloads on its own background thread and caches the result under the URL.
+            var context = RequireContext();
+            Load(token => LottieCompositionFactory.FromUrlAsync(context, parsed.AbsoluteUri, token), "Network animation");
+        }
+
+        // One load at a time: a newer pick cancels the wait for an older one. The awaits resume on the UI thread,
+        // so the views are only touched there (the old OkHttp callback touched them from a background thread).
+        private async void Load(Func<CancellationToken, Task<LottieComposition>> load, string name)
+        {
+            loadCancellation?.Cancel();
+            loadCancellation?.Dispose();
+            var cancellation = loadCancellation = new CancellationTokenSource();
             try
             {
-                request = new Request.Builder()
-                                     .Url(url)
-                                     .Build();
+                var composition = await load(cancellation.Token);
+                if (!cancellation.IsCancellationRequested)
+                    SetComposition(composition, name);
+            }
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+            {
             }
             catch (Exception ex)
             {
-                OnLoadError();
-                return;
+                if (!cancellation.IsCancellationRequested)
+                    OnLoadError(ex);
             }
-
-
-            if (this.client == null)
-                this.client = new OkHttpClient();
-
-            client.NewCall(request).Enqueue((ICall call, Response response) =>
-            {
-                if (!response.IsSuccessful)
-                {
-                    OnLoadError();
-                }
-
-                try
-                {
-                    LottieComposition.Factory.FromJsonString(response.Body().String(), (composition) =>
-                    {
-                        SetComposition(composition, "Network Animation");
-                    });
-                }
-                catch
-                {
-                    OnLoadError();
-                }
-
-            },
-                                            (ICall call, Java.IO.IOException e) => OnLoadError());
         }
 
         private void SetComposition(LottieComposition composition, string name)
         {
-            instructionsContainer.Visibility = ViewStates.Gone;
-            seekBar.Progress = 0;
+            if (animationView is null || View is null) return;
+            if (instructionsContainer is not null) instructionsContainer.Visibility = ViewStates.Gone;
+            if (seekBar is not null) seekBar.Progress = 0;
             animationView.Composition = composition;
-            animationNameView.Text = name;
-            this.scaleTextView.Text = string.Format("{0:0.00}", animationView.ScaleX);
-            this.scaleSeekBar.Progress = (int)(animationView.ScaleX * ScaleSliderFactor);
+            if (animationNameView is not null) animationNameView.Text = name;
+            if (scaleTextView is not null) scaleTextView.Text = FormatScale(animationView.ScaleX);
+            if (scaleSeekBar is not null) scaleSeekBar.Progress = (int)(animationView.ScaleX * ScaleSliderFactor);
+            animationView.PlayAnimation();
+            PostUpdatePlayButton();
         }
 
-        private void PostUpdatePlayButtonText()
+        private static string FormatScale(float scale) => scale.ToString("0.00", System.Globalization.CultureInfo.CurrentCulture);
+
+        // Posted so the button reads IsAnimating after the animator has changed state.
+        private void PostUpdatePlayButton() => playButton?.Post(() =>
         {
-            new Handler().Post(UpdatePlayButtonText);
+            if (playButton is not null && animationView is not null)
+                playButton.Activated = animationView.IsAnimating;
+        });
+
+        private void OnLoadError(Exception? error)
+        {
+            if (error is not null)
+                Log.Warn("LottieSample", $"Could not load the animation: {error.Message}");
+            if (View is { } view)
+                Snackbar.Make(view, "Failed to load animation", Snackbar.LengthLong).Show();
         }
 
-        private void UpdatePlayButtonText()
+        public void OnAnimationCancel(Animator animation) => PostUpdatePlayButton();
+
+        public void OnAnimationEnd(Animator animation) => PostUpdatePlayButton();
+
+        public void OnAnimationRepeat(Animator animation)
         {
-            playButton.Activated = this.animationView.IsAnimating;
         }
 
-        private void OnLoadError()
+        public void OnAnimationStart(Animator animation) => PostUpdatePlayButton();
+
+        public void OnAnimationUpdate(ValueAnimator animation)
         {
-            //noinspection ConstantConditions
-            Snackbar.Make(this.View, "Failed to load animation", Snackbar.LengthLong).Show();
+            if (seekBar is not null)
+                seekBar.Progress = (int)(animation.AnimatedFraction * 100);
+        }
+
+        private sealed class AnimationMenu(AnimationFragment owner) : Java.Lang.Object, IMenuProvider
+        {
+            public void OnCreateMenu(IMenu menu, MenuInflater menuInflater) =>
+                menuInflater.Inflate(Resource.Menu.fragment_animation, menu);
+
+            public bool OnMenuItemSelected(IMenuItem menuItem)
+            {
+                if (owner.animationView is not { } view) return false;
+                if (menuItem.IsCheckable)
+                    menuItem.SetChecked(!menuItem.IsChecked);
+
+                if (menuItem.ItemId == Resource.Id.hardware_acceleration)
+                {
+                    view.RenderMode = menuItem.IsChecked ? RenderMode.Hardware : RenderMode.Software;
+                    return true;
+                }
+
+                if (menuItem.ItemId == Resource.Id.merge_paths)
+                {
+                    // EnableMergePathsForKitKatAndAbove is deprecated in lottie-android 6: merge paths are a feature flag.
+                    view.EnableFeatureFlag(LottieFeatureFlag.MergePathsApi19, menuItem.IsChecked);
+                    return true;
+                }
+
+                return false;
+            }
+        }
+
+        private sealed class ResultCallback(Action<Java.Lang.Object?> onResult) : Java.Lang.Object, IActivityResultCallback
+        {
+            public void OnActivityResult(Java.Lang.Object? result) => onResult(result);
+        }
+
+        private sealed class AssetResultListener(Action<string, Bundle> onResult) : Java.Lang.Object, IFragmentResultListener
+        {
+            public void OnFragmentResult(string requestKey, Bundle result) => onResult(requestKey, result);
         }
     }
 }
