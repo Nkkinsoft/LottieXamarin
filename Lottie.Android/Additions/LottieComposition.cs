@@ -5,7 +5,6 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Android.Content;
-using Android.Runtime;
 
 namespace Com.Airbnb.Lottie;
 
@@ -55,7 +54,7 @@ public partial class LottieComposition
         {
             ArgumentNullException.ThrowIfNull(context);
             ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
-            return LoadAsync(() => LottieCompositionFactory.FromAsset(context, fileName), cancellationToken);
+            return LottieCompositionFactory.FromAssetAsync(context, fileName, cancellationToken);
         }
 
         /// <summary>
@@ -67,7 +66,7 @@ public partial class LottieComposition
         public static Task<LottieComposition> FromInputStreamAsync(System.IO.Stream stream, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(stream);
-            return LoadAsync(() => LottieCompositionFactory.FromJsonInputStream(stream, null), cancellationToken);
+            return LottieCompositionFactory.FromJsonInputStreamAsync(stream, null, cancellationToken);
         }
 
         /// <summary>
@@ -79,155 +78,7 @@ public partial class LottieComposition
         public static Task<LottieComposition> FromJsonStringAsync(string jsonString, CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(jsonString);
-            return LoadAsync(() => LottieCompositionFactory.FromJsonString(jsonString, null), cancellationToken);
-        }
-
-        // Uses LottieCompositionFactory's LottieTask, which reports failures to a failure listener.
-        // The deprecated Factory API only adds a success listener, so a failed load never completed the Task.
-        private static Task<LottieComposition> LoadAsync(Func<LottieTask?> startLoad, CancellationToken cancellationToken)
-        {
-            if (cancellationToken.IsCancellationRequested)
-                return Task.FromCanceled<LottieComposition>(cancellationToken);
-
-            var lottieTask = startLoad() ?? throw new InvalidOperationException("lottie-android did not start the load.");
-            var completion = new TaskCompletionSource<LottieComposition>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var load = new PendingLoad(lottieTask, (composition, error) =>
-            {
-                if (error is not null)
-                    completion.TrySetException(error);
-                else if (composition is not null)
-                    completion.TrySetResult(composition);
-                else
-                    completion.TrySetException(new InvalidOperationException("Lottie returned no composition."));
-            });
-            load.Start();
-
-            if (!cancellationToken.CanBeCanceled || completion.Task.IsCompleted)
-                return completion.Task;
-
-            // Runs on the thread that cancels the token. Neither call throws, so CancellationTokenSource.Cancel()
-            // never throws in the caller's code because of a pending load.
-            var registration = cancellationToken.Register(() =>
-            {
-                load.Detach();
-                completion.TrySetCanceled(cancellationToken);
-            });
-
-            _ = completion.Task.ContinueWith(
-                static (_, state) => ((CancellationTokenRegistration)state!).Unregister(),
-                registration,
-                CancellationToken.None,
-                TaskContinuationOptions.ExecuteSynchronously,
-                TaskScheduler.Default);
-
-            return completion.Task;
-        }
-
-        // Listens to one LottieTask and removes its listeners once the load ends or is cancelled, so a task kept in
-        // LottieCompositionFactory's cache does not hold on to them. Nothing here throws back into Java.
-        // The two listeners are Java peers. They are removed from the task when the load ends and then left to the
-        // GC bridge: disposing one from inside its own Java callback is not safe.
-        private sealed class PendingLoad
-        {
-            private readonly object _gate = new();
-            private readonly LottieTask _task;
-            private readonly Action<LottieComposition?, Exception?> _onDone;
-#pragma warning disable IDISP006 // Implement IDisposable: see the comment on the class.
-            private readonly ResultListener _successListener;
-            private readonly ResultListener _failureListener;
-#pragma warning restore IDISP006
-            private bool _attached;
-            private bool _finished;
-
-            public PendingLoad(LottieTask task, Action<LottieComposition?, Exception?> onDone)
-            {
-                _task = task;
-                _onDone = onDone;
-                _successListener = new ResultListener(this, isFailure: false);
-                _failureListener = new ResultListener(this, isFailure: true);
-            }
-
-            public void Start()
-            {
-                lock (_gate)
-                {
-                    // A task that already has a result (a cached composition) calls the listener before
-                    // AddListener returns and then still adds it, so remove it again in that case.
-                    _task.AddListener(_successListener);
-                    _task.AddFailureListener(_failureListener);
-                    _attached = true;
-                    if (_finished)
-                        RemoveListeners();
-                }
-            }
-
-            // Stops listening without reporting anything (cancellation).
-            public void Detach()
-            {
-                lock (_gate)
-                {
-                    _finished = true;
-                    if (_attached)
-                        RemoveListeners();
-                }
-            }
-
-            private void Finish(LottieComposition? composition, Exception? error)
-            {
-                lock (_gate)
-                {
-                    if (_finished)
-                        return;
-                    _finished = true;
-                    if (_attached)
-                        RemoveListeners();
-                }
-
-                _onDone(composition, error);
-            }
-
-            private void RemoveListeners()
-            {
-                _attached = false;
-                try
-                {
-                    _task.RemoveListener(_successListener);
-                    _task.RemoveFailureListener(_failureListener);
-                }
-#pragma warning disable CA1031 // Best effort, called from Java callbacks and cancellation: must not throw.
-                catch (Exception ex)
-#pragma warning restore CA1031
-                {
-                    // A listener left on a finished task is never called again.
-                    System.Diagnostics.Debug.WriteLine($"Lottie: could not remove a load listener: {ex.Message}");
-                }
-            }
-
-            private sealed class ResultListener(PendingLoad owner, bool isFailure) : Java.Lang.Object, ILottieListener
-            {
-                public void OnResult(Java.Lang.Object? result)
-                {
-                    if (isFailure)
-                    {
-                        owner.Finish(null, ToException(result));
-                        return;
-                    }
-
-                    var composition = result as LottieComposition
-                        ?? (result is null ? null : GetObject<LottieComposition>(result.Handle, JniHandleOwnership.DoNotTransfer));
-                    owner.Finish(composition, null);
-                }
-
-                // Lottie reports a java.lang.Throwable. Java.Lang.Throwable derives from System.Exception in
-                // .NET for Android (not from Java.Lang.Object), so convert the peer through JNI.
-                private static Exception ToException(Java.Lang.Object? error)
-                {
-                    if (error is null)
-                        return new InvalidOperationException("Lottie failed to load the animation.");
-                    Exception? throwable = GetObject<Java.Lang.Throwable>(error.Handle, JniHandleOwnership.DoNotTransfer);
-                    return throwable ?? new InvalidOperationException(error.ToString());
-                }
-            }
+            return LottieCompositionFactory.FromJsonStringAsync(jsonString, null, cancellationToken);
         }
 
         private sealed class ActionCompositionLoaded(Action<LottieComposition?> onLoaded) : Java.Lang.Object, IOnCompositionLoadedListener
