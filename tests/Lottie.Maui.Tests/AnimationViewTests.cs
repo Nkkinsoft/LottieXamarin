@@ -198,6 +198,117 @@ public class AnimationViewTests
         Assert.Equal(AsyncUpdates.Automatic, view.AsyncUpdates);
     }
 
+    [Fact]
+    public void Embedded_resource_lookup_gives_the_same_answer_while_the_animation_is_unchanged()
+    {
+        var view = new AnimationView();
+        view.SetAnimationFromEmbeddedResource<AnimationViewTests>("tiny.json");
+
+        Assert.True(view.TryResolveEmbeddedResource(out var firstAssembly, out var firstName));
+        Assert.True(view.TryResolveEmbeddedResource(out var secondAssembly, out var secondName));
+
+        Assert.Same(firstAssembly, secondAssembly);
+        Assert.Equal(firstName, secondName);
+    }
+
+    [Fact]
+    public void Embedded_resource_lookup_is_redone_when_the_animation_changes()
+    {
+        var view = new AnimationView();
+        view.SetAnimationFromEmbeddedResource<AnimationViewTests>("tiny.json");
+        Assert.True(view.TryResolveEmbeddedResource(out _, out _));
+
+        view.SetAnimationFromEmbeddedResource<AnimationViewTests>("missing.json");
+
+        Assert.False(view.TryResolveEmbeddedResource(out _, out _));
+        Assert.Null(view.GetStreamFromAssembly());
+    }
+
+    [Fact]
+    public void Embedded_resource_lookup_is_redone_when_Animation_is_set_directly()
+    {
+        var view = new AnimationView();
+        view.SetAnimationFromEmbeddedResource<AnimationViewTests>("tiny.json");
+        Assert.True(view.TryResolveEmbeddedResource(out _, out _));
+
+        view.Animation = "resource://missing.json?assembly=Lottie.Maui.Tests";
+
+        Assert.False(view.TryResolveEmbeddedResource(out _, out _));
+    }
+
+    [Fact]
+    public void Changing_the_image_folder_asks_for_a_new_load()
+    {
+        var view = new AnimationView();
+        view.SetAnimationFromAssetOrBundle("anim.json");
+        int version = view.AnimationVersion;
+
+        view.ImageAssetsFolder = "images";
+
+        Assert.True(view.AnimationVersion > version);
+    }
+
+    [Fact]
+    public void Setting_Animation_to_the_value_it_already_has_does_not_reload()
+    {
+        var view = new AnimationView { Animation = "anim.json" };
+        int version = view.AnimationVersion;
+
+        view.Animation = "anim.json";
+
+        Assert.Equal(version, view.AnimationVersion);
+    }
+
+    [Fact]
+    public void Progress_and_Frame_count_as_set_only_once_assigned()
+    {
+        // The handlers apply only the one that was set, so a default Frame of 0 no longer resets a Progress set in XAML.
+        var view = new AnimationView();
+        Assert.False(view.IsSet(AnimationView.ProgressProperty));
+        Assert.False(view.IsSet(AnimationView.FrameProperty));
+
+        view.Progress = 0.5f;
+
+        Assert.True(view.IsSet(AnimationView.ProgressProperty));
+        Assert.False(view.IsSet(AnimationView.FrameProperty));
+    }
+
+    [Fact]
+    public void Click_runs_the_command_only_when_it_can_execute()
+    {
+        var command = new CountingCommand { CanRun = false };
+        var view = new AnimationView { Command = command };
+        int clicked = 0;
+        view.Clicked += (_, _) => clicked++;
+
+        view.InvokeClick();
+        Assert.Equal(1, clicked);
+        Assert.Equal(0, command.Runs);
+
+        command.CanRun = true;
+        view.InvokeClick();
+        Assert.Equal(2, clicked);
+        Assert.Equal(1, command.Runs);
+        Assert.Same(view, command.LastParameter);
+    }
+
+    private sealed class CountingCommand : ICommand
+    {
+        public bool CanRun { get; set; }
+        public int Runs { get; private set; }
+        public object? LastParameter { get; private set; }
+
+        public event EventHandler? CanExecuteChanged { add { } remove { } }
+
+        public bool CanExecute(object? parameter) => CanRun;
+
+        public void Execute(object? parameter)
+        {
+            Runs++;
+            LastParameter = parameter;
+        }
+    }
+
     private sealed class TestCommand : ICommand
     {
         public event EventHandler? CanExecuteChanged { add { } remove { } }

@@ -5,16 +5,16 @@
     <AssemblyName>Lottie.Android</AssemblyName>
     <RootNamespace>Com.Airbnb.Lottie</RootNamespace>
     <PackageId>Com.Nkkinsoft.Android.Lottie</PackageId>
-    <Version>7.0.0</Version>
+    <Version>7.1.0</Version>
     <Description>Lottie bindings for .NET 10 and .NET 11 on Android (community fork). Binds lottie-android 6.7.1 for Android API 24 and later.</Description>
     <PackageTags>lottie;animation;android;dotnet-android;airbnb;after-effects;bodymovin;dotnet10;dotnet11</PackageTags>
-    <PackageReleaseNotes>7.0.0: .NET 10 (LTS) and .NET 11 targets, aligned AndroidX dependencies, deterministic packaging, symbols and repository metadata. Xamarin targets were removed.</PackageReleaseNotes>
+    <PackageReleaseNotes>https://github.com/Nkkinsoft/LottieXamarin/blob/develop/CHANGELOG.md</PackageReleaseNotes>
     <EnableDefaultItems>false</EnableDefaultItems>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
 
-    <!-- The public API must stay compatible with the latest published package, 6.7.5. -->
+    <!-- The public API must stay compatible with the latest published package, 7.0.0. -->
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>6.7.5</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>7.0.0</PackageValidationBaselineVersion>
     <!-- These diagnostics are emitted from generated JNI glue for Java APIs intentionally
          excluded in Metadata.xml. Package validation above guards the shipped managed API. -->
     <NoWarn>$(NoWarn);BG8102;BG8400;BG8401;BG8403;BG8503;BG8604;BG8605;BG8606;BG8700;BG8701;BG8800;BG8801;BG8A00;BG8C00;BG8C01;IDISP001;IDISP004;IDISP012;XAOBS001</NoWarn>

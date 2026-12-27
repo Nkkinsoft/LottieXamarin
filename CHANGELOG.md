@@ -1,6 +1,31 @@
 # Changelog
 
-## Unreleased: medium audit fixes
+## Unreleased: Lottie.Android 7.1.0, Lottie.Maui 2.0.1
+
+### Lottie.Android 7.1.0
+
+- **Task-based loads that are not obsolete:** `LottieCompositionFactory.FromAssetAsync`, `FromRawResAsync`, `FromUrlAsync`, `FromJsonInputStreamAsync` and `FromJsonStringAsync` return `Task<LottieComposition>`, fail with lottie's error and can be cancelled. The `FromXxxAsync` methods on `LottieComposition.Factory` still work and forward to them, but that class is deprecated in lottie-android, so every call raised CS0618.
+- Package validation now compares the public API with 7.0.0, the latest published version.
+
+### Lottie.Maui 2.0.1
+
+- **Android: local files load.** `AnimationSource.Url` with a `file://` URL closed the file before lottie read it on its background thread, so the load failed. The cache key now follows `CacheComposition`.
+- **`Progress` set in XAML is kept.** On Android the unset `Frame` (0) was applied after it when the view appeared and moved the animation back to the start; on iOS a `Progress` or `Frame` set before the animation loaded was lost. Each is now applied only once set, and on iOS again when the animation arrives (for a view that does not auto-play).
+- **Android: changing `ImageAssetsFolder` reloads the animation,** so its images come from the new folder. Before, the change had no effect.
+- **Faster embedded resources:** the resource is looked up once per animation instead of two or three times per load (each lookup listed the assembly's resources and could scan every loaded assembly).
+- Package validation against the published 2.0.0 (and 3.0.0 for Lottie.iOS), so a change that breaks the public API fails the build before it reaches NuGet.
+
+### Samples
+
+- Native Android sample: picking a JSON file now loads it (it did nothing), URL loads no longer touch views from a background thread, deprecated AndroidX and lottie APIs are replaced, the typography demo keeps letters in typed order, and the sample builds without warnings (about 170 before). It no longer needs OkHttp.
+- The MAUI sample shows a still frame (`AutoPlay="False"`, `Progress="0.5"`).
+
+### Repository
+
+- Dependency updates from Dependabot: actions/checkout 7, setup-dotnet 6, setup-java 6, upload-artifact 7; AsyncFixer 2.1.0, Roslynator 5.1.0, xunit.runner.visualstudio 4.0.2.
+- 28 unit tests (7 new): embedded resource lookup, reload rules, `Progress`/`Frame`, clicks and commands.
+
+## 19 December 2026: v7.0.0 release (Android 7.0.0, iOS 3.0.0, Maui 2.0.0), medium audit fixes
 
 ### Lottie.Maui
 

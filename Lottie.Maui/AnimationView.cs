@@ -627,7 +627,32 @@ namespace Lottie.Maui
         // Resolves an EmbeddedResource animation: "name.json" (looked up in the app assembly) or
         // "resource://name.json?assembly=<name>" as built by SetAnimationFromEmbeddedResource, which also keeps the
         // assembly itself in ResourceAssembly. The name may be the full manifest name or just its tail ("LottieLogo1.json").
+        // The last successful resolution and the AnimationVersion it belongs to. A load asks for it two or three times
+        // (cache key, stream, failure message), and each lookup lists the assembly's resources and may scan the loaded
+        // assemblies; a list of animated cells asked for it once per cell and per key.
+        private int _resolvedEmbeddedVersion = -1;
+        private Assembly? _resolvedEmbeddedAssembly;
+        private string? _resolvedEmbeddedName;
+
         internal bool TryResolveEmbeddedResource([NotNullWhen(true)] out Assembly? assembly, [NotNullWhen(true)] out string? manifestName)
+        {
+            if (_resolvedEmbeddedVersion == AnimationVersion && _resolvedEmbeddedAssembly is not null && _resolvedEmbeddedName is not null)
+            {
+                assembly = _resolvedEmbeddedAssembly;
+                manifestName = _resolvedEmbeddedName;
+                return true;
+            }
+
+            if (!TryResolveEmbeddedResourceUncached(out assembly, out manifestName))
+                return false;
+
+            _resolvedEmbeddedVersion = AnimationVersion;
+            _resolvedEmbeddedAssembly = assembly;
+            _resolvedEmbeddedName = manifestName;
+            return true;
+        }
+
+        private bool TryResolveEmbeddedResourceUncached([NotNullWhen(true)] out Assembly? assembly, [NotNullWhen(true)] out string? manifestName)
         {
             assembly = null;
             manifestName = null;

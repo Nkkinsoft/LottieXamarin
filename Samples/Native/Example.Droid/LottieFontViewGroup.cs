@@ -1,4 +1,3 @@
-﻿using System.Collections.Generic;
 using Android.Content;
 using Android.Util;
 using Android.Views;
@@ -8,227 +7,193 @@ using Com.Airbnb.Lottie;
 
 namespace LottieSamples.Droid
 {
+    /// <summary>Types with animated letters: each key adds a Lottie animation of that letter before a blinking cursor.</summary>
     public class LottieFontViewGroup : FrameLayout
     {
-        private readonly IDictionary<string, LottieComposition> compositionMap = new Dictionary<string, LottieComposition>();
-        private readonly IList<View> views = new List<View>();
+        private const string SpaceTag = "Space";
 
-        private LottieAnimationView cursorView;
+        // One load per letter, shared by every press of that key, including presses made while it is still loading.
+        private readonly Dictionary<string, Task<LottieComposition>> compositions = new(StringComparer.Ordinal);
+        private readonly List<View> views = [];
+
+        private LottieAnimationView? cursorView;
 
         public LottieFontViewGroup(Context context) : this(context, null, 0)
         {
         }
 
-        public LottieFontViewGroup(Context context, IAttributeSet attrs) : this(context, attrs, 0)
+        public LottieFontViewGroup(Context context, IAttributeSet? attrs) : this(context, attrs, 0)
         {
         }
 
-        public LottieFontViewGroup(Context context, IAttributeSet attrs, int defStyleAttr) : base(context, attrs, defStyleAttr)
+        public LottieFontViewGroup(Context context, IAttributeSet? attrs, int defStyleAttr) : base(context, attrs, defStyleAttr)
         {
-            Init();
+            FocusableInTouchMode = true;
+            AddCursor();
         }
 
-        public override void AddView(View child, int index)
+        public override void AddView(View? child, int index)
         {
             base.AddView(child, index);
+            if (child is null) return;
             if (index == -1)
-            {
                 views.Add(child);
-            }
             else
-            {
                 views.Insert(index, child);
-            }
         }
 
         protected override void OnMeasure(int widthMeasureSpec, int heightMeasureSpec)
         {
             base.OnMeasure(widthMeasureSpec, heightMeasureSpec);
-
             if (views.Count == 0)
                 return;
 
-            var currentX = PaddingTop;
-            var currenty = PaddingLeft;
-
-            for (var i = 0; i < views.Count; i++)
+            // Left padding for x and top padding for y (they were swapped), and measured widths: Width is still 0
+            // for a view that has not been laid out yet.
+            int currentX = PaddingLeft;
+            int currentY = PaddingTop;
+            foreach (var view in views)
             {
-                var view = this.views[i];
                 if (!FitsOnCurrentLine(currentX, view))
                 {
-                    if (view.Tag != null && view.Tag.ToString().Equals("Space"))
-                    {
+                    if (IsSpace(view))
                         continue;
-                    }
-
                     currentX = PaddingLeft;
-                    currenty += view.MeasuredHeight;
+                    currentY += view.MeasuredHeight;
                 }
-
-                currentX += view.Width;
+                currentX += view.MeasuredWidth;
             }
 
-            SetMeasuredDimension(MeasuredWidth, currenty + views[views.Count - 1].MeasuredHeight * 2);
+            SetMeasuredDimension(MeasuredWidth, currentY + views[^1].MeasuredHeight * 2);
         }
 
         protected override void OnLayout(bool changed, int left, int top, int right, int bottom)
         {
-            if (views.Count == 0)
-                return;
-
-            var currentX = PaddingTop;
-            var currentY = PaddingLeft;
-
-            for (var i = 0; i < views.Count; i++)
+            int currentX = PaddingLeft;
+            int currentY = PaddingTop;
+            foreach (var view in views)
             {
-                var view = views[i];
                 if (!FitsOnCurrentLine(currentX, view))
                 {
-                    if (view.Tag != null && view.Tag.ToString().Equals("Space"))
-                    {
+                    if (IsSpace(view))
                         continue;
-                    }
                     currentX = PaddingLeft;
                     currentY += view.MeasuredHeight;
                 }
 
                 view.Layout(currentX, currentY, currentX + view.MeasuredWidth, currentY + view.MeasuredHeight);
-                currentX += view.Width;
+                currentX += view.MeasuredWidth;
             }
         }
 
-        public override Android.Views.InputMethods.IInputConnection OnCreateInputConnection(Android.Views.InputMethods.EditorInfo outAttrs)
+        public override IInputConnection? OnCreateInputConnection(EditorInfo? outAttrs)
         {
-            var fic = new BaseInputConnection(this, false);
-            outAttrs.ActionLabel = null;
-            outAttrs.InputType = Android.Text.InputTypes.Null;
-            outAttrs.ImeOptions = ImeFlags.NavigateNext;
-            return fic;
-        }
-
-        public override bool OnCheckIsTextEditor()
-        {
-            return true;
-        }
-
-        public override bool OnKeyUp(Keycode keyCode, KeyEvent e)
-        {
-            if (keyCode == Keycode.Space)
+            if (outAttrs is not null)
             {
-                AddSpace();
-                return true;
+                outAttrs.ActionLabel = null;
+                outAttrs.InputType = Android.Text.InputTypes.Null;
+                outAttrs.ImeOptions = ImeFlags.NavigateNext;
             }
+            return new BaseInputConnection(this, false);
+        }
 
-            if (keyCode == Keycode.Del)
+        public override bool OnCheckIsTextEditor() => true;
+
+        public override bool OnKeyUp(Keycode keyCode, KeyEvent? e)
+        {
+            switch (keyCode)
             {
-                RemoveLastView();
-                return true;
+                case Keycode.Space:
+                    AddBeforeCursor(CreateSpaceView());
+                    return true;
+                case Keycode.Del:
+                    RemoveLastView();
+                    return true;
             }
 
-            if (!e.HasNoModifiers || !IsValidKey(keyCode))
+            if (e is null || !e.HasNoModifiers || keyCode < Keycode.A || keyCode > Keycode.Z)
                 return base.OnKeyUp(keyCode, e);
 
-
-            var letter = char.ToUpper((char)e.UnicodeChar).ToString();
-            var fileName = "Mobilo/" + letter + ".json";
-            if (compositionMap.ContainsKey(fileName))
-            {
-                AddComposition(compositionMap[fileName]);
-            }
-            else
-            {
-                LottieComposition.Factory.FromAssetFileName(this.Context, fileName, (composition) =>
-                {
-                    if (!compositionMap.ContainsKey(fileName))
-                    {
-                        compositionMap.Add(fileName, composition);
-                    }
-                    AddComposition(composition);
-                });
-            }
-
+            AddLetter(char.ToUpperInvariant((char)e.UnicodeChar));
             return true;
-
         }
 
-        private void Init()
+        private async void AddCursor()
         {
-            FocusableInTouchMode = true;
-            LottieComposition.Factory.FromAssetFileName(this.Context, "Mobilo/BlinkingCursor.json", (composition) =>
+            try
             {
-                cursorView = new LottieAnimationView(Context);
-                cursorView.LayoutParameters = new LottieFontViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.WrapContent,
-                    ViewGroup.LayoutParams.WrapContent
-                );
+                var composition = await LoadAsync("Mobilo/BlinkingCursor.json");
+                cursorView = CreateAnimationView();
                 cursorView.Composition = composition;
-                cursorView.Loop(true);
+                cursorView.RepeatCount = LottieDrawable.Infinite; // Loop(true) is deprecated
                 cursorView.PlayAnimation();
                 AddView(cursorView);
-            });
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("LottieSample", $"Could not load the cursor: {ex.Message}");
+            }
         }
 
-        private void AddSpace()
+        private async void AddLetter(char letter)
         {
-            var index = IndexOfChild(cursorView);
-            AddView(CreateSpaceView(), index);
+            // The letter's view goes in now, so letters keep the order they were typed even when an earlier one
+            // is still loading; the animation is set once it has loaded.
+            var letterView = CreateAnimationView();
+            AddBeforeCursor(letterView);
+            try
+            {
+                letterView.Composition = await LoadAsync($"Mobilo/{letter}.json");
+                letterView.PlayAnimation();
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("LottieSample", $"Could not load the letter {letter}: {ex.Message}");
+                RemoveView(letterView);
+                views.Remove(letterView);
+            }
+        }
+
+        private Task<LottieComposition> LoadAsync(string fileName)
+        {
+            if (!compositions.TryGetValue(fileName, out var load))
+            {
+                load = LottieCompositionFactory.FromAssetAsync(Context!, fileName);
+                compositions[fileName] = load;
+            }
+            return load;
+        }
+
+        private void AddBeforeCursor(View view)
+        {
+            if (cursorView is null)
+                AddView(view);
+            else
+                AddView(view, IndexOfChild(cursorView));
         }
 
         private void RemoveLastView()
         {
-            if (views.Count > 1)
-            {
-                var position = views.Count - 2;
-                RemoveView(views[position]);
-                views.RemoveAt(position);
-            }
+            // The last view is the cursor once it has loaded; remove the one before it.
+            int position = cursorView is null ? views.Count - 1 : views.Count - 2;
+            if (position < 0) return;
+            RemoveView(views[position]);
+            views.RemoveAt(position);
         }
 
-        private bool IsValidKey(Keycode keyCode)
+        private LottieAnimationView CreateAnimationView() => new(Context!)
         {
-            if (keyCode >= Keycode.A && keyCode <= Keycode.Z)
-            {
-                return true;
-            }
+            LayoutParameters = new LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent),
+        };
 
-            return false;
-        }
+        private bool FitsOnCurrentLine(int currentX, View view) => currentX + view.MeasuredWidth < Width - PaddingRight;
 
-        private void AddComposition(LottieComposition composition)
+        private static bool IsSpace(View view) => view.Tag?.ToString() == SpaceTag;
+
+        private View CreateSpaceView() => new(Context!)
         {
-            var lottieAnimationView = new LottieAnimationView(this.Context);
-            lottieAnimationView.LayoutParameters = new LottieFontViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.WrapContent,
-                ViewGroup.LayoutParams.WrapContent
-            );
-
-            lottieAnimationView.Composition = composition;
-            lottieAnimationView.PlayAnimation();
-            if (cursorView == null)
-            {
-                AddView(lottieAnimationView);
-            }
-            else
-            {
-                var index = IndexOfChild(cursorView);
-                AddView(lottieAnimationView, index);
-            }
-        }
-
-        private bool FitsOnCurrentLine(int currentX, View view)
-        {
-            return currentX + view.MeasuredWidth < Width - PaddingRight;
-        }
-
-        private View CreateSpaceView()
-        {
-            var spaceView = new View(this.Context);
-            spaceView.LayoutParameters = new LayoutParams(
-                Resources.GetDimensionPixelSize(Resource.Dimension.font_space_width),
-                ViewGroup.LayoutParams.WrapContent
-            );
-            spaceView.Tag = "Space";
-            return spaceView;
-        }
+            LayoutParameters = new LayoutParams(Resources!.GetDimensionPixelSize(Resource.Dimension.font_space_width), ViewGroup.LayoutParams.WrapContent),
+            Tag = SpaceTag,
+        };
     }
 }

@@ -8,6 +8,9 @@
     <PackageId>Com.Nkkinsoft.iOS.Lottie</PackageId>
     <!-- Versioned after the bundled native library: lottie-ios 2.5.x, the last Objective-C release (LOT* API). -->
     <Version>3.0.0</Version>
+    <!-- The public API must stay compatible with the latest published package. -->
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>3.0.0</PackageValidationBaselineVersion>
     <Description>Lottie bindings for .NET 10 and .NET 11 on iOS (community fork). Binds the Objective-C lottie-ios 2.5.x API for iOS 15 and later.</Description>
     <PackageTags>lottie;animation;ios;dotnet-ios;airbnb;after-effects;bodymovin;dotnet10;dotnet11</PackageTags>
     <PackageReleaseNotes>3.0.0: .NET 10 (LTS) and .NET 11 iOS binding with deterministic packaging, symbols and repository metadata. Legacy Xamarin, macOS and tvOS targets were removed.</PackageReleaseNotes>

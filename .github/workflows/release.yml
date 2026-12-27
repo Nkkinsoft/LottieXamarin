@@ -15,8 +15,8 @@ jobs:
   pack:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
       - name: Install workloads
@@ -31,7 +31,7 @@ jobs:
           dotnet pack Lottie.Android/Lottie.Android.csproj -c Release -o artifacts/nuget --nologo
           dotnet pack Lottie.iOS/Lottie.iOS.csproj -c Release -o artifacts/nuget --nologo
           dotnet pack Lottie.Maui/Lottie.Maui.csproj -c Release -o artifacts/nuget --nologo
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: nuget-packages
           path: |

@@ -12,11 +12,11 @@ jobs:
   android:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
@@ -32,7 +32,7 @@ jobs:
         run: dotnet test tests/Lottie.Maui.Tests/Lottie.Maui.Tests.csproj -c Release --nologo --logger "trx;LogFileName=results.trx" --results-directory artifacts/test-results
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: test-results
           path: artifacts/test-results
@@ -43,8 +43,8 @@ jobs:
     # The xcode-27 image is Apple silicon only; the x64 simulator target still builds there.
     runs-on: xcode-27
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
       - name: Install workloads
@@ -74,8 +74,8 @@ jobs:
   packages:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
       - name: Install workloads
@@ -89,7 +89,7 @@ jobs:
           dotnet pack Lottie.Android/Lottie.Android.csproj -c Release -o artifacts/nuget --nologo
           dotnet pack Lottie.iOS/Lottie.iOS.csproj -c Release -o artifacts/nuget --nologo
           dotnet pack Lottie.Maui/Lottie.Maui.csproj -c Release -o artifacts/nuget --nologo
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: nuget-packages
           path: |

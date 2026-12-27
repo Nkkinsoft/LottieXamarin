@@ -1,86 +1,57 @@
-﻿using System;
-using System.Collections.Generic;
 using Android.Content;
+using Android.OS;
 using Android.Views;
-using AndroidX.Fragment.App;
 using AndroidX.RecyclerView.Widget;
 using DialogFragment = AndroidX.Fragment.App.DialogFragment;
 
 namespace LottieSamples.Droid
 {
+    /// <summary>Lists the JSON animations in the app's assets and returns the picked one as a fragment result.</summary>
     public class ChooseAssetDialogFragment : DialogFragment
     {
-        private RecyclerView recyclerView;
-
-
-        public override Android.Views.View OnCreateView(LayoutInflater inflater, ViewGroup container, Android.OS.Bundle savedInstanceState)
+        public override View? OnCreateView(LayoutInflater? inflater, ViewGroup? container, Bundle? savedInstanceState)
         {
-            var view = inflater.Inflate(Resource.Layout.fragment_choose_asset, container, false);
-            this.Dialog.SetTitle("Choose an Asset");
+            var view = inflater!.Inflate(Resource.Layout.fragment_choose_asset, container, false)!;
+            Dialog?.SetTitle("Choose an Asset");
 
-            this.recyclerView = view.FindViewById<RecyclerView>(Resource.Id.recycler_view);
-
+            // The asset list is read once, not again each time the dialog starts.
+            var adapter = new AssetsAdapter(AssetUtils.GetJsonAssets(RequireContext()!, string.Empty));
+            adapter.ItemClick += Adapter_ItemClick;
+            view.FindViewById<RecyclerView>(Resource.Id.recycler_view)!.SetAdapter(adapter);
             return view;
         }
 
         public override void OnStart()
         {
             base.OnStart();
-            this.Dialog.Window.SetLayout(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent);
-            var adapter = new AssetsAdapter(this.Activity);
-            adapter.ItemClick += Adapter_ItemClick;
-            this.recyclerView.SetAdapter(adapter);
+            Dialog?.Window?.SetLayout(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent);
         }
 
-        private void Adapter_ItemClick(object sender, string fileName)
+        private void Adapter_ItemClick(object? sender, string fileName)
         {
-            this.TargetFragment.OnActivityResult(TargetRequestCode,
-                                                 (int)Android.App.Result.Ok,
-                                                 new Intent().PutExtra(AnimationFragment.ExtraAnimationName, fileName));
+            // Replaces TargetFragment.OnActivityResult, which AndroidX deprecated.
+            var result = new Bundle();
+            result.PutString(AnimationFragment.ExtraAnimationName, fileName);
+            ParentFragmentManager!.SetFragmentResult(AnimationFragment.AssetRequestKey, result);
             Dismiss();
         }
 
-
-        private class AssetsAdapter : RecyclerView.Adapter
+        private sealed class AssetsAdapter(IReadOnlyList<string> files) : RecyclerView.Adapter
         {
-            public event EventHandler<string> ItemClick;
+            public event EventHandler<string>? ItemClick;
 
-            private IList<string> files = new List<string>();
-
-
-            public AssetsAdapter(Context context)
-            {
-                files = AssetUtils.GetJsonAssets(context, string.Empty);
-            }
-
+            public override int ItemCount => files.Count;
 
             public override RecyclerView.ViewHolder OnCreateViewHolder(ViewGroup parent, int viewType)
             {
-                var view = LayoutInflater.From(parent.Context).Inflate(Resource.Layout.view_holder_file, parent, false);
-                return new StringViewHolder(view, OnClick);
+                var view = LayoutInflater.From(parent.Context)!.Inflate(Resource.Layout.view_holder_file, parent, false)!;
+                return new StringViewHolder(view, tag => ItemClick?.Invoke(this, tag));
             }
 
             public override void OnBindViewHolder(RecyclerView.ViewHolder holder, int position)
             {
-                var vh = holder as StringViewHolder;
-
                 var fileName = files[position];
-                vh.Bind(fileName, fileName);
-            }
-
-
-            public override int ItemCount
-            {
-                get
-                {
-                    return files.Count;
-                }
-            }
-
-            private void OnClick(string tag)
-            {
-                if (ItemClick != null)
-                    ItemClick(this, tag);
+                ((StringViewHolder)holder).Bind(fileName, fileName);
             }
         }
     }
